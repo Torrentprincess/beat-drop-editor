@@ -9,13 +9,22 @@ A Windows program for making beat-synced Reels and TikToks with no watermark.
 
 ## Install
 
-Go to **Releases** on this repo, download `Beat Drop Setup x.y.z.exe` and run it. Windows may show "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**.
+Go to **Releases** on this repo, download the newest `Beat Drop Setup x.y.z.exe` and run it. Windows may show "Windows protected your PC" because the installer isn't code-signed: click **More info → Run anyway**.
 
 Your edits, photos and sounds are stored on your computer, in the app's own data folder.
 
+## Shipping an update
+
+1. Changes land on `main`. Each push builds a test installer you can grab from that run in **Actions**.
+2. When you're happy, go to **Releases → Draft a new release**, create a new tag one higher than the last (e.g. `v0.1.1`), and click **Publish release**.
+3. GitHub builds the installer with that version and attaches it to the release (about 3 minutes).
+4. In the app, **Check for updates** on the home screen finds it, downloads it and installs it on restart.
+
+Because this repo is private, the app needs a read-only GitHub key once: a fine-grained token with access to only this repo and **Contents: Read-only**. It's stored encrypted on the computer.
+
 ## Undoing a bad change
 
-Every change is a commit, and every push to `main` builds an installer you can download from that run in **Actions**. Each **Release** keeps its own installer forever. To go back, install the installer from an older release, or revert the bad commit on GitHub.
+Revert the bad commit on GitHub, then publish a new release with a higher number. The app updates to it like any other update. Older installers stay on the Releases page too.
 
 ## Running from source
 

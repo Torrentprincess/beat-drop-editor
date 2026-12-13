@@ -5,5 +5,13 @@ contextBridge.exposeInMainWorld('bd', {
   exportFrame: (id, buf) => ipcRenderer.invoke('export-frame', id, buf),
   exportFinish: id => ipcRenderer.invoke('export-finish', id),
   exportCancel: id => ipcRenderer.invoke('export-cancel', id),
-  saveBuffer: (name, buf) => ipcRenderer.invoke('save-buffer', name, buf)
+  saveBuffer: (name, buf) => ipcRenderer.invoke('save-buffer', name, buf),
+  upd: {
+    state: () => ipcRenderer.invoke('upd-state'),
+    setKey: key => ipcRenderer.invoke('upd-key', key),
+    check: () => ipcRenderer.invoke('upd-check'),
+    download: () => ipcRenderer.invoke('upd-download'),
+    install: () => ipcRenderer.invoke('upd-install'),
+    on: cb => ipcRenderer.on('upd-event', (_e, v) => cb(v))
+  }
 });

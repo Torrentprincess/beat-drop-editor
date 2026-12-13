@@ -254,6 +254,9 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 #homev{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto}
 .hwrap{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
 .hhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.hhead h1{font-size:32px;margin:0;letter-spacing:-.02em}.hhead h1 b{color:var(--pink)}.hhead .sp{flex:1}
+#updbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0 4px;display:flex;flex-direction:column;gap:10px}#updbox p{margin:0}#updbox a{color:var(--pink)}
+#updkey{display:flex;flex-direction:column;gap:8px}#updkey .row input{flex:1 1 260px}#updkey[hidden],#updprog[hidden],#updbox[hidden]{display:none!important}
+#updprog{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}#updprog div{height:100%;width:0;background:var(--pink)}
 #homev h2{font-size:18px;color:var(--butter);margin:26px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -265,7 +268,16 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 </style>
 <div id="homev">
   <div class="hwrap">
-    <div class="hhead"><h1>Beat <b>drop</b></h1><span class="sp"></span><button id="inst" hidden></button><button id="newp" class="go">+ New edit</button></div>
+    <div class="hhead"><h1>Beat <b>drop</b></h1><span id="ver" class="hint" hidden></span><span class="sp"></span><button id="inst" hidden></button><button id="upd" hidden>Check for updates</button><button id="newp" class="go">+ New edit</button></div>
+    <div id="updbox" hidden>
+      <p id="updmsg"></p>
+      <div id="updprog" hidden><div></div></div>
+      <div id="updkey" hidden>
+        <div class="row"><input id="updkeyin" type="password" placeholder="Paste your GitHub key (github_pat_…)" aria-label="GitHub key" autocomplete="off"><button id="updkeysave" class="go">Save key</button></div>
+        <p class="hint">Make one on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>. Under Repository access pick <b>Only select repositories → beat-drop-editor</b>, and under permissions set <b>Contents: Read-only</b>. Beat Drop stores it encrypted on this computer and only uses it to look for updates.</p>
+      </div>
+      <div class="row"><button id="updchg">Change GitHub key</button><button id="updhide">Hide</button></div>
+    </div>
     <p class="hint">Vertical beat-synced edits for Reels and TikTok. Everything saves on this computer as you work.</p>
     <h2>Your edits</h2><div id="plist" class="grid"><p class="hint">Loading…</p></div>
     <h2>Templates</h2><div id="tlist" class="grid"></div>
@@ -905,6 +917,33 @@ $('#tname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tsave').click(
 (async()=>{try{const d=await window.claude?.use?.('desktop'),st=await d?.install?.state?.(),b=$('#inst');
   if(st==='available'){b.hidden=false;b.textContent='Install as a desktop app';b.onclick=()=>d.install.request()}
   else if(st==='installed'&&d.install.open){b.hidden=false;b.textContent='Open the desktop app';b.onclick=()=>d.install.open()}}catch(e){}})();
+
+/* ---------- updates (desktop app only) ---------- */
+const U=window.bd&&window.bd.upd;
+if(U)(async()=>{
+  const st=await U.state(),b=$('#upd');b.hidden=false;$('#ver').textContent='v'+st.version;$('#ver').hidden=false;
+  let phase='idle',next=null;
+  const box=on=>$('#updbox').hidden=!on,msg=t=>{$('#updmsg').textContent=t;box(true)};
+  const label=()=>{b.classList.toggle('go',phase==='avail'||phase==='ready');b.textContent=phase==='avail'?'Update to '+next:phase==='ready'?'Restart to update':'Check for updates'};
+  async function check(silent){if(phase==='busy')return;phase='busy';b.textContent='Checking…';const r=await U.check();phase='idle';
+    if(r.needKey){label();if(!silent){$('#updkey').hidden=false;msg('Your repo is private, so Beat Drop needs a read-only GitHub key once to see new versions.')}return}
+    if(r.error){label();if(!silent)msg(r.error);return}
+    if(r.available){next=r.version;phase='avail';label();msg('Beat Drop '+r.version+' is ready to download. You have '+r.current+'.')}
+    else{label();if(!silent)msg("You're up to date ("+r.current+").")}}
+  b.onclick=async()=>{
+    if(phase==='avail'){phase='busy';b.textContent='Downloading…';$('#updprog').hidden=false;msg('Downloading Beat Drop '+next+'…');const r=await U.download();if(r&&r.error){phase='avail';label();$('#updprog').hidden=true;msg(r.error)}}
+    else if(phase==='ready'){b.textContent='Restarting…';await saveNow(true).catch(()=>{});U.install()}
+    else if(phase!=='busy')check(false)};
+  U.on(ev=>{
+    if(ev.type==='progress'){$('#updprog div').style.width=ev.percent.toFixed(0)+'%';b.textContent='Downloading '+ev.percent.toFixed(0)+'%'}
+    else if(ev.type==='downloaded'){phase='ready';label();$('#updprog').hidden=true;msg('Beat Drop '+ev.version+' is downloaded. Your edits are saved; restarting installs it.')}
+    else if(ev.type==='error'&&phase==='busy'){phase=next?'avail':'idle';label();$('#updprog').hidden=true;msg(ev.message)}});
+  $('#updkeysave').onclick=async()=>{const k=$('#updkeyin').value.trim();if(!k)return;await U.setKey(k);$('#updkeyin').value='';$('#updkey').hidden=true;msg('Key saved. Checking…');check(false)};
+  $('#updkeyin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#updkeysave').click()});
+  $('#updchg').onclick=()=>{$('#updkey').hidden=false;box(true)};
+  $('#updhide').onclick=()=>box(false);
+  if(st.packaged&&st.hasKey)check(true);
+})();
 
 setGrid(120,0);S.projId=newId();S.created=Date.now();renderTL();requestAnimationFrame(tick);
 openDB().then(d=>{idb=d;renderHome()});

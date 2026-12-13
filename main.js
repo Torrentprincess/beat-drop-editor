@@ -1,5 +1,6 @@
 // Beat Drop: Electron main process
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -94,3 +95,46 @@ ipcMain.handle('save-buffer', async (e, name, buf) => {
   shell.showItemInFolder(r.filePath);
   return r.filePath;
 });
+
+// ---------- updates from the GitHub repo's releases ----------
+// The repo is private, so the app needs a read-only GitHub key. It's stored encrypted with Windows' own protection.
+const REPO = { provider: 'github', owner: 'Torrentprincess', repo: 'beat-drop-editor', private: true };
+const tokenFile = () => path.join(app.getPath('userData'), 'github-key.bin');
+function getToken() {
+  try { const b = fs.readFileSync(tokenFile()); return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : b.toString('utf8'); }
+  catch (e) { return null; }
+}
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = true;
+function setFeed() { const token = getToken(); autoUpdater.setFeedURL({ ...REPO, token: token || undefined }); }
+const toAll = (ch, v) => BrowserWindow.getAllWindows().forEach(w => w.webContents.send(ch, v));
+autoUpdater.on('download-progress', p => toAll('upd-event', { type: 'progress', percent: p.percent }));
+autoUpdater.on('update-downloaded', i => toAll('upd-event', { type: 'downloaded', version: i.version }));
+autoUpdater.on('error', e => toAll('upd-event', { type: 'error', message: friendly(e) }));
+function friendly(e) {
+  const m = String(e && (e.message || e));
+  if (/401|403|Bad credentials|authentication/i.test(m)) return "GitHub didn't accept the key. Paste a new one.";
+  if (/404|No published versions|latest\.yml/i.test(m)) return 'No release with an installer found yet.';
+  if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED|net::/i.test(m)) return "Can't reach GitHub. Check your internet.";
+  return m.slice(0, 200);
+}
+ipcMain.handle('upd-state', () => ({ version: app.getVersion(), packaged: app.isPackaged, hasKey: !!getToken() }));
+ipcMain.handle('upd-key', (_e, key) => {
+  key = String(key || '').trim();
+  if (!key) { try { fs.unlinkSync(tokenFile()); } catch (e) {} return true; }
+  fs.writeFileSync(tokenFile(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(key) : Buffer.from(key, 'utf8'));
+  return true;
+});
+ipcMain.handle('upd-check', async () => {
+  if (!app.isPackaged) return { error: 'Updates work in the installed app, not when running from source.' };
+  if (!getToken()) return { needKey: true };
+  try {
+    setFeed();
+    const r = await autoUpdater.checkForUpdates();
+    const v = r && r.updateInfo && r.updateInfo.version;
+    const available = !!(r && (r.isUpdateAvailable ?? (v && v !== app.getVersion())));
+    return { available, version: v, current: app.getVersion() };
+  } catch (e) { return { error: friendly(e) }; }
+});
+ipcMain.handle('upd-download', async () => { try { await autoUpdater.downloadUpdate(); return true; } catch (e) { return { error: friendly(e) }; } });
+ipcMain.handle('upd-install', () => { setImmediate(() => autoUpdater.quitAndInstall(false, true)); return true; });
