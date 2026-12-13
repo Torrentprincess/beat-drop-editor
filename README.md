@@ -15,7 +15,7 @@ Your edits, photos and sounds are stored on your computer, in the app's own data
 
 ## Undoing a bad change
 
-Every change is a commit. To go back to an earlier version, download the installer from an older release, or revert the commit on GitHub and push a new tag (`v0.1.1`, `v0.1.2` …). Each `v*` tag builds a new installer automatically (see **Actions**).
+Every change is a commit, and every push to `main` builds an installer you can download from that run in **Actions**. Each **Release** keeps its own installer forever. To go back, install the installer from an older release, or revert the bad commit on GitHub.
 
 ## Running from source
 
