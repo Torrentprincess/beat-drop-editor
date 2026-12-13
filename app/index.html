@@ -263,7 +263,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .hwrap{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
 .hhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.hhead h1{font-size:32px;margin:0;letter-spacing:-.02em}.hhead h1 b{color:var(--pink)}.hhead .sp{flex:1}
 #updbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0 4px;display:flex;flex-direction:column;gap:10px}#updbox p{margin:0}#updbox a{color:var(--pink)}
-#updkey{display:flex;flex-direction:column;gap:8px}#updkey .row input{flex:1 1 260px}#updkey[hidden],#updprog[hidden],#updbox[hidden]{display:none!important}
+#updkey{display:flex;flex-direction:column;gap:8px}#updkey .row input{flex:1 1 260px}#updkey[hidden],#updprog[hidden],#updbox[hidden],#updfail[hidden]{display:none!important}
 #updprog{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}#updprog div{height:100%;width:0;background:var(--pink)}
 #homev h2{font-size:18px;color:var(--butter);margin:26px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
@@ -284,6 +284,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
         <div class="row"><input id="updkeyin" type="password" placeholder="Paste your GitHub key (github_pat_…)" aria-label="GitHub key" autocomplete="off"><button id="updkeysave" class="go">Save key</button></div>
         <p class="hint">Only needed while the repo is private. Leave the box empty and click Save to remove a saved key. Make one on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>. Under Repository access pick <b>Only select repositories → beat-drop-editor</b>, and under permissions set <b>Contents: Read-only</b>. Beat Drop stores it encrypted on this computer and only uses it to look for updates.</p>
       </div>
+      <div class="row" id="updfail" hidden><button id="updweb" class="go">Download in browser instead</button><button id="updcopy">Copy details</button></div>
       <div class="row"><button id="updchg">Change GitHub key</button><button id="updhide">Hide</button></div>
     </div>
     <p class="hint">Vertical beat-synced edits for Reels and TikTok. Everything saves on this computer as you work.</p>
@@ -1018,22 +1019,24 @@ const U=window.bd&&window.bd.upd;
 if(U)(async()=>{
   const st=await U.state(),b=$('#upd');b.hidden=false;$('#ver').textContent='v'+st.version;$('#ver').hidden=false;
   let phase='idle',next=null;
-  const box=on=>$('#updbox').hidden=!on,msg=t=>{$('#updmsg').textContent=t;box(true)};
+  const box=on=>$('#updbox').hidden=!on,msg=(t,fail)=>{$('#updmsg').textContent=t;$('#updfail').hidden=!fail;box(true)};
   const label=()=>{b.classList.toggle('go',phase==='avail'||phase==='ready');b.textContent=phase==='avail'?'Update to '+next:phase==='ready'?'Restart to update':'Check for updates'};
   async function check(silent){if(phase==='busy')return;phase='busy';b.textContent='Checking…';const r=await U.check();phase='idle';
     if(r.needKey){label();if(!silent){$('#updkey').hidden=false;msg('Your repo is private, so Beat Drop needs a read-only GitHub key once to see new versions.')}return}
-    if(r.error){label();if(!silent){msg(r.error);if(r.badKey)$('#updkey').hidden=false}return}
+    if(r.error){label();if(!silent){msg(r.error,true);if(r.badKey)$('#updkey').hidden=false}return}
     if(r.none){label();if(!silent)msg("You're on the newest version ("+r.current+"). No updates have been published yet.");return}
     if(r.available){next=r.version;phase='avail';label();msg('Beat Drop '+r.version+' is ready to download. You have '+r.current+'.')}
     else{label();if(!silent)msg("You're up to date ("+r.current+").")}}
   b.onclick=async()=>{
-    if(phase==='avail'){phase='busy';b.textContent='Downloading…';$('#updprog').hidden=false;msg('Downloading Beat Drop '+next+'…');const r=await U.download();if(r&&r.error){phase='avail';label();$('#updprog').hidden=true;msg(r.error)}}
-    else if(phase==='ready'){b.textContent='Restarting…';await saveNow(true).catch(()=>{});U.install()}
+    if(phase==='avail'){phase='busy';b.textContent='Downloading…';$('#updprog').hidden=false;msg('Downloading Beat Drop '+next+'…');const r=await U.download();if(r&&r.error){phase='avail';label();$('#updprog').hidden=true;msg('The download didn\'t work: '+r.error,true)}}
+    else if(phase==='ready'){b.textContent='Installing…';msg('Beat Drop will close, install the update and reopen in a few seconds.');await saveNow(true).catch(()=>{});U.install()}
     else if(phase!=='busy')check(false)};
   U.on(ev=>{
     if(ev.type==='progress'){$('#updprog div').style.width=ev.percent.toFixed(0)+'%';b.textContent='Downloading '+ev.percent.toFixed(0)+'%'}
     else if(ev.type==='downloaded'){phase='ready';label();$('#updprog').hidden=true;msg('Beat Drop '+ev.version+' is downloaded. Your edits are saved; restarting installs it.')}
-    else if(ev.type==='error'&&phase==='busy'){phase=next?'avail':'idle';label();$('#updprog').hidden=true;msg(ev.message)}});
+    else if(ev.type==='error'){if(phase==='busy'){phase=next?'avail':'idle';label()}$('#updprog').hidden=true;msg('The update didn\'t work: '+ev.message,true)}});
+  $('#updweb').onclick=()=>U.openPage();
+  $('#updcopy').onclick=async()=>{const t=await U.log();await U.copy('Beat Drop '+st.version+' update log:\n'+t);toast('Copied. Paste it to Claude.')};
   $('#updkeysave').onclick=async()=>{const k=$('#updkeyin').value.trim();await U.setKey(k);$('#updkeyin').value='';$('#updkey').hidden=true;msg(k?'Key saved. Checking…':'Key removed. Checking…');check(false)};
   $('#updkeyin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#updkeysave').click()});
   $('#updchg').onclick=()=>{$('#updkey').hidden=false;box(true)};

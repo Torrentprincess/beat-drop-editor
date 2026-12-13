@@ -106,10 +106,21 @@ function getToken() {
 }
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
+// keep a small log of every update attempt, so a failure can be read and fixed
+const logFile = () => path.join(app.getPath('userData'), 'updater.log');
+function ulog(level, ...a) {
+  try {
+    const line = new Date().toISOString() + ' ' + level + ' ' + a.map(x => x instanceof Error ? (x.stack || x.message) : typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n';
+    fs.appendFileSync(logFile(), line);
+    const st = fs.statSync(logFile()); if (st.size > 200000) { const t = fs.readFileSync(logFile(), 'utf8'); fs.writeFileSync(logFile(), t.slice(-100000)); }
+  } catch (e) {}
+}
+autoUpdater.logger = { info: (...a) => ulog('INFO', ...a), warn: (...a) => ulog('WARN', ...a), error: (...a) => ulog('ERROR', ...a), debug: () => {} };
+let releaseUrl = 'https://github.com/Torrentprincess/beat-drop-editor/releases/latest';
 const toAll = (ch, v) => BrowserWindow.getAllWindows().forEach(w => w.webContents.send(ch, v));
 autoUpdater.on('download-progress', p => toAll('upd-event', { type: 'progress', percent: p.percent }));
 autoUpdater.on('update-downloaded', i => toAll('upd-event', { type: 'downloaded', version: i.version }));
-autoUpdater.on('error', e => toAll('upd-event', { type: 'error', message: friendly(e) }));
+autoUpdater.on('error', e => { ulog('ERROR', e); toAll('upd-event', { type: 'error', message: friendly(e) }); });
 function friendly(e) {
   const code = e && (e.statusCode || (String(e.message || '').match(/^HttpError: (\d{3})/) || [])[1]);
   const m = String(e && (e.message || e));
@@ -148,6 +159,8 @@ ipcMain.handle('upd-check', async () => {
     if (rel.status === 404) return { none: true, current };
     if (rel.status !== 200) return { error: 'GitHub answered ' + rel.status + ' when looking for releases.' };
     const latest = String(rel.body.tag_name || '').replace(/^v/, '');
+    if (rel.body.html_url) releaseUrl = rel.body.html_url;
+    ulog('INFO', 'check: current ' + current + ', latest ' + latest);
     const hasInstaller = (rel.body.assets || []).some(a => a.name === 'latest.yml');
     if (!newer(latest, current)) return { available: false, version: latest, current };
     if (!hasInstaller) return { error: 'Version ' + latest + ' is published but its installer is still being built. Try again in a few minutes.' };
@@ -155,7 +168,15 @@ ipcMain.handle('upd-check', async () => {
     autoUpdater.setFeedURL({ provider: 'github', owner: OWNER, repo: NAME, private: isPrivate, token: isPrivate ? token : undefined });
     await autoUpdater.checkForUpdates(); feedReady = true;
     return { available: true, version: latest, current };
-  } catch (e) { return { error: friendly(e) }; }
+  } catch (e) { ulog('ERROR', 'check failed', e); return { error: friendly(e) }; }
 });
-ipcMain.handle('upd-download', async () => { try { await autoUpdater.downloadUpdate(); return true; } catch (e) { return { error: friendly(e) }; } });
-ipcMain.handle('upd-install', () => { setImmediate(() => autoUpdater.quitAndInstall(false, true)); return true; });
+ipcMain.handle('upd-download', async () => { try { ulog('INFO', 'download start'); await autoUpdater.downloadUpdate(); return true; } catch (e) { ulog('ERROR', 'download failed', e); return { error: friendly(e) }; } });
+ipcMain.handle('upd-install', () => {
+  ulog('INFO', 'install: quitting to run the installer');
+  // silent install into the same folder, then reopen Beat Drop
+  setImmediate(() => { try { autoUpdater.quitAndInstall(true, true); } catch (e) { ulog('ERROR', 'install failed', e); toAll('upd-event', { type: 'error', message: friendly(e) }); } });
+  return true;
+});
+ipcMain.handle('upd-open', () => shell.openExternal(releaseUrl));
+ipcMain.handle('upd-log', () => { try { return fs.readFileSync(logFile(), 'utf8').slice(-4000); } catch (e) { return 'No update log yet.'; } });
+ipcMain.handle('copy-text', (_e, t) => { require('electron').clipboard.writeText(String(t)); return true; });

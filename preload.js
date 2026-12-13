@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('bd', {
     check: () => ipcRenderer.invoke('upd-check'),
     download: () => ipcRenderer.invoke('upd-download'),
     install: () => ipcRenderer.invoke('upd-install'),
+    openPage: () => ipcRenderer.invoke('upd-open'),
+    log: () => ipcRenderer.invoke('upd-log'),
+    copy: t => ipcRenderer.invoke('copy-text', t),
     on: cb => ipcRenderer.on('upd-event', (_e, v) => cb(v))
   }
 });
