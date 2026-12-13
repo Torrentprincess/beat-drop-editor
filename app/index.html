@@ -28,6 +28,7 @@ input[type=range]{accent-color:var(--pink)}
 @font-face{font-family:Unique;src:url(fonts/Unique-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
 label{color:var(--dim);font-size:14px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+body.rz *{transition:none!important;box-shadow:none!important}body.rz #ghost,body.rz #cropL{visibility:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -274,7 +275,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div id="updprog" hidden><div></div></div>
       <div id="updkey" hidden>
         <div class="row"><input id="updkeyin" type="password" placeholder="Paste your GitHub key (github_pat_…)" aria-label="GitHub key" autocomplete="off"><button id="updkeysave" class="go">Save key</button></div>
-        <p class="hint">Make one on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>. Under Repository access pick <b>Only select repositories → beat-drop-editor</b>, and under permissions set <b>Contents: Read-only</b>. Beat Drop stores it encrypted on this computer and only uses it to look for updates.</p>
+        <p class="hint">Only needed while the repo is private. Leave the box empty and click Save to remove a saved key. Make one on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new fine-grained token page</a>. Under Repository access pick <b>Only select repositories → beat-drop-editor</b>, and under permissions set <b>Contents: Read-only</b>. Beat Drop stores it encrypted on this computer and only uses it to look for updates.</p>
       </div>
       <div class="row"><button id="updchg">Change GitHub key</button><button id="updhide">Hide</button></div>
     </div>
@@ -530,9 +531,12 @@ function draw(){
     const sx=S.texts.find(x=>x.id===S.tsel);
     if(sx&&sx.bb&&t>=sx.start&&t<sx.start+sx.dur){g.save();g.strokeStyle='#ffd66b';g.lineWidth=4;g.setLineDash([14,10]);g.strokeRect(...sx.bb);g.restore()}}
 }
-let dirty=true;
+let dirty=true,homeEl=document.getElementById('homev'),resizing=false,rzT=0;
+addEventListener('resize',()=>{resizing=true;document.body.classList.add('rz');clearTimeout(rzT);rzT=setTimeout(()=>{resizing=false;document.body.classList.remove('rz');dirty=true;drawGrid()},140)});
 try{document.fonts.addEventListener('loadingdone',()=>dirty=true)}catch(e){}
 function tick(){
+  if(homeEl&&!homeEl.hidden&&!S.exporting){requestAnimationFrame(tick);return}
+  if(resizing&&!S.playing&&!S.exporting){requestAnimationFrame(tick);return}
   if(S.playing){S.t=ctx.currentTime-startAt;const L=tlLen();
     if(S.exporting)$('#prog div').style.width=Math.min(100,S.t/L*100)+'%';
     if(S.t>=L){S.t=L;pause();if(S.exporting)finishExport()}
@@ -595,7 +599,7 @@ function placePH(follow){const x=S.t*S.pps;$('#ph').style.left=x+'px';
   if(follow&&(x<tl.scrollLeft||x>tl.scrollLeft+tl.clientWidth-40))tl.scrollLeft=x-60;
   $('#time').textContent=fmt(S.t)+' / '+fmt(tlLen())}
 tl.addEventListener('scroll',drawGrid);
-const tlRO=new ResizeObserver(drawGrid);tlRO.observe(tl);
+let roF=0;const tlRO=new ResizeObserver(()=>{if(!roF)roF=requestAnimationFrame(()=>{roF=0;drawGrid()})});tlRO.observe(tl);
 const xT=cx=>(cx-inner.getBoundingClientRect().left)/S.pps;
 function drag(el,e,mv,up){el.setPointerCapture(e.pointerId);const m=ev=>mv(ev),u=ev=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);up&&up(ev)};
   el.addEventListener('pointermove',m);el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u)}
@@ -897,7 +901,7 @@ async function openProject(p,asTemplate){
   S.loading=false;hist=[];lastSig=asTemplate?'':JSON.stringify(serialize())+'|'+S.projName;S.t=0;syncVideos(true);renderTL();draw();
   if(asTemplate)toast('Template loaded. Click an empty slot, or drop photos in and they fill the slots in order.')
 }
-function showHome(on){$('#homev').hidden=!on;if(on){pause();$('#homev').scrollTop=0;renderHome()}}
+function showHome(on){homeEl=$('#homev');$('#homev').hidden=!on;if(!on)dirty=true;if(on){pause();$('#homev').scrollTop=0;renderHome()}}
 function armDel(b,fn){if(b.dataset.armed){fn();return}b.dataset.armed=1;b.textContent='Sure? Delete';b.classList.add('go');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete';b.classList.remove('go')}},3000)}
 async function gcMedia(){const keep=new Set();for(const p of[...await dbAll('projects'),...await dbAll('templates')]){const d=p.data;if(d.audio)keep.add(d.audio.mediaId);d.clips.forEach(c=>c.mediaId&&keep.add(c.mediaId))}
   for(const k of await dbKeys('media'))if(!keep.has(k)){await dbDel('media',k);savedMedia.delete(k)}}
@@ -941,7 +945,8 @@ if(U)(async()=>{
   const label=()=>{b.classList.toggle('go',phase==='avail'||phase==='ready');b.textContent=phase==='avail'?'Update to '+next:phase==='ready'?'Restart to update':'Check for updates'};
   async function check(silent){if(phase==='busy')return;phase='busy';b.textContent='Checking…';const r=await U.check();phase='idle';
     if(r.needKey){label();if(!silent){$('#updkey').hidden=false;msg('Your repo is private, so Beat Drop needs a read-only GitHub key once to see new versions.')}return}
-    if(r.error){label();if(!silent)msg(r.error);return}
+    if(r.error){label();if(!silent){msg(r.error);if(r.badKey)$('#updkey').hidden=false}return}
+    if(r.none){label();if(!silent)msg("You're on the newest version ("+r.current+"). No updates have been published yet.");return}
     if(r.available){next=r.version;phase='avail';label();msg('Beat Drop '+r.version+' is ready to download. You have '+r.current+'.')}
     else{label();if(!silent)msg("You're up to date ("+r.current+").")}}
   b.onclick=async()=>{
@@ -952,11 +957,11 @@ if(U)(async()=>{
     if(ev.type==='progress'){$('#updprog div').style.width=ev.percent.toFixed(0)+'%';b.textContent='Downloading '+ev.percent.toFixed(0)+'%'}
     else if(ev.type==='downloaded'){phase='ready';label();$('#updprog').hidden=true;msg('Beat Drop '+ev.version+' is downloaded. Your edits are saved; restarting installs it.')}
     else if(ev.type==='error'&&phase==='busy'){phase=next?'avail':'idle';label();$('#updprog').hidden=true;msg(ev.message)}});
-  $('#updkeysave').onclick=async()=>{const k=$('#updkeyin').value.trim();if(!k)return;await U.setKey(k);$('#updkeyin').value='';$('#updkey').hidden=true;msg('Key saved. Checking…');check(false)};
+  $('#updkeysave').onclick=async()=>{const k=$('#updkeyin').value.trim();await U.setKey(k);$('#updkeyin').value='';$('#updkey').hidden=true;msg(k?'Key saved. Checking…':'Key removed. Checking…');check(false)};
   $('#updkeyin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#updkeysave').click()});
   $('#updchg').onclick=()=>{$('#updkey').hidden=false;box(true)};
   $('#updhide').onclick=()=>box(false);
-  if(st.packaged&&st.hasKey)check(true);
+  if(st.packaged)check(true);
 })();
 
 setGrid(120,0);S.projId=newId();S.created=Date.now();renderTL();requestAnimationFrame(tick);

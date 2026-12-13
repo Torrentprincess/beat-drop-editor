@@ -1,5 +1,5 @@
 // Beat Drop: Electron main process
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage, net } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -98,7 +98,7 @@ ipcMain.handle('save-buffer', async (e, name, buf) => {
 
 // ---------- updates from the GitHub repo's releases ----------
 // The repo is private, so the app needs a read-only GitHub key. It's stored encrypted with Windows' own protection.
-const REPO = { provider: 'github', owner: 'Torrentprincess', repo: 'beat-drop-editor', private: true };
+const OWNER = 'Torrentprincess', NAME = 'beat-drop-editor';
 const tokenFile = () => path.join(app.getPath('userData'), 'github-key.bin');
 function getToken() {
   try { const b = fs.readFileSync(tokenFile()); return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : b.toString('utf8'); }
@@ -106,18 +106,28 @@ function getToken() {
 }
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = true;
-function setFeed() { const token = getToken(); autoUpdater.setFeedURL({ ...REPO, token: token || undefined }); }
 const toAll = (ch, v) => BrowserWindow.getAllWindows().forEach(w => w.webContents.send(ch, v));
 autoUpdater.on('download-progress', p => toAll('upd-event', { type: 'progress', percent: p.percent }));
 autoUpdater.on('update-downloaded', i => toAll('upd-event', { type: 'downloaded', version: i.version }));
 autoUpdater.on('error', e => toAll('upd-event', { type: 'error', message: friendly(e) }));
 function friendly(e) {
+  const code = e && (e.statusCode || (String(e.message || '').match(/^HttpError: (\d{3})/) || [])[1]);
   const m = String(e && (e.message || e));
-  if (/401|403|Bad credentials|authentication/i.test(m)) return "GitHub didn't accept the key. Paste a new one.";
-  if (/404|No published versions|latest\.yml/i.test(m)) return 'No release with an installer found yet.';
-  if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED|net::/i.test(m)) return "Can't reach GitHub. Check your internet.";
-  return m.slice(0, 200);
+  if (code == 401) return "GitHub didn't accept the key. Paste a new one.";
+  if (code == 404 || /No published versions/i.test(m)) return 'No update has been published yet.';
+  if (/ENOTFOUND|ETIMEDOUT|ECONNREFUSED|ERR_INTERNET|net::/i.test(m)) return "Can't reach GitHub. Check your internet.";
+  return m.split('\n')[0].slice(0, 200);
 }
+// Ask GitHub directly so the app can say exactly what's going on.
+async function gh(route, token) {
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'BeatDrop', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const r = await net.fetch('https://api.github.com/repos/' + OWNER + '/' + NAME + route, { headers });
+  let body = null; try { body = await r.json(); } catch (e) {}
+  return { status: r.status, body };
+}
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let feedReady = false;
 ipcMain.handle('upd-state', () => ({ version: app.getVersion(), packaged: app.isPackaged, hasKey: !!getToken() }));
 ipcMain.handle('upd-key', (_e, key) => {
   key = String(key || '').trim();
@@ -126,14 +136,25 @@ ipcMain.handle('upd-key', (_e, key) => {
   return true;
 });
 ipcMain.handle('upd-check', async () => {
-  if (!app.isPackaged) return { error: 'Updates work in the installed app, not when running from source.' };
-  if (!getToken()) return { needKey: true };
+  const current = app.getVersion();
   try {
-    setFeed();
-    const r = await autoUpdater.checkForUpdates();
-    const v = r && r.updateInfo && r.updateInfo.version;
-    const available = !!(r && (r.isUpdateAvailable ?? (v && v !== app.getVersion())));
-    return { available, version: v, current: app.getVersion() };
+    const token = getToken();
+    let repo = await gh('', token);
+    if (repo.status === 401 && token) return { error: "GitHub didn't accept the saved key. Paste a new one, or clear it.", badKey: true };
+    if (repo.status === 404) return token ? { error: "That key can't see the beat-drop-editor repo. Give it access to that repo with Contents: Read-only.", badKey: true } : { needKey: true };
+    if (repo.status !== 200) return { error: 'GitHub answered ' + repo.status + '. Try again in a bit.' };
+    const isPrivate = !!(repo.body && repo.body.private);
+    const rel = await gh('/releases/latest', isPrivate ? token : token);
+    if (rel.status === 404) return { none: true, current };
+    if (rel.status !== 200) return { error: 'GitHub answered ' + rel.status + ' when looking for releases.' };
+    const latest = String(rel.body.tag_name || '').replace(/^v/, '');
+    const hasInstaller = (rel.body.assets || []).some(a => a.name === 'latest.yml');
+    if (!newer(latest, current)) return { available: false, version: latest, current };
+    if (!hasInstaller) return { error: 'Version ' + latest + ' is published but its installer is still being built. Try again in a few minutes.' };
+    if (!app.isPackaged) return { error: 'Version ' + latest + ' is out. Updates install from the installed app, not when running from source.' };
+    autoUpdater.setFeedURL({ provider: 'github', owner: OWNER, repo: NAME, private: isPrivate, token: isPrivate ? token : undefined });
+    await autoUpdater.checkForUpdates(); feedReady = true;
+    return { available: true, version: latest, current };
   } catch (e) { return { error: friendly(e) }; }
 });
 ipcMain.handle('upd-download', async () => { try { await autoUpdater.downloadUpdate(); return true; } catch (e) { return { error: friendly(e) }; } });
