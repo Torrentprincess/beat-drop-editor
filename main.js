@@ -149,9 +149,14 @@ ipcMain.handle('upd-key', (_e, key) => {
 ipcMain.handle('upd-check', async () => {
   const current = app.getVersion();
   try {
-    const token = getToken();
+    let token = getToken();
     let repo = await gh('', token);
-    if (repo.status === 401 && token) return { error: "GitHub didn't accept the saved key. Paste a new one, or clear it.", badKey: true };
+    if (repo.status === 401 && token) {
+      // the saved key is dead (deleted or expired); if the repo is public we don't need it at all
+      const open = await gh('', null);
+      if (open.status === 200) { ulog('INFO', 'saved key rejected; repo is public, removing the key'); try { fs.unlinkSync(tokenFile()); } catch (e) {} token = null; repo = open; }
+      else return { error: "GitHub didn't accept the saved key. Paste a new one, or clear it.", badKey: true };
+    }
     if (repo.status === 404) return token ? { error: "That key can't see the beat-drop-editor repo. Give it access to that repo with Contents: Read-only.", badKey: true } : { needKey: true };
     if (repo.status !== 200) return { error: 'GitHub answered ' + repo.status + '. Try again in a bit.' };
     const isPrivate = !!(repo.body && repo.body.private);
