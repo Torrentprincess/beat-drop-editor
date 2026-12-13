@@ -13,18 +13,13 @@ Go to **Releases** on this repo, download the newest `Beat Drop Setup x.y.z.exe`
 
 Your edits, photos and sounds are stored on your computer, in the app's own data folder.
 
-## Shipping an update
+## Updates
 
-1. Changes land on `main`. Each push builds a test installer you can grab from that run in **Actions**.
-2. When you're happy, go to **Releases → Draft a new release**, create a new tag one higher than the last (e.g. `v0.1.1`), and click **Publish release**.
-3. GitHub builds the installer with that version and attaches it to the release (about 3 minutes).
-4. In the app, **Check for updates** on the home screen finds it, downloads it and installs it on restart.
-
-Because this repo is private, the app needs a read-only GitHub key once: a fine-grained token with access to only this repo and **Contents: Read-only**. It's stored encrypted on the computer.
+Every push to `main` builds a new installer and publishes it as a release automatically (`v0.1.<build number>`), like a website redeploying on push. Nothing installs by itself: in the app, **Check for updates** on the home screen shows **Update to x.y.z**, and it only downloads and installs when you click it.
 
 ## Undoing a bad change
 
-Revert the bad commit on GitHub, then publish a new release with a higher number. The app updates to it like any other update. Older installers stay on the Releases page too.
+Revert the bad commit (or ask Claude to). The revert is a new push, so it ships as a new, higher version and the app offers it like any other update. Older installers stay on the Releases page.
 
 ## Running from source
 

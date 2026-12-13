@@ -1,14 +1,19 @@
-name: Build Windows installer
+name: Build and release Beat Drop
 
+# Every push to main builds the Windows installer and publishes it as a new release,
+# the same way a website redeploys on push. Nothing installs on its own: the app shows
+# "Update to x.y.z" and only installs when the user clicks it.
 on:
   push:
     branches: [main]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -20,22 +25,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Use the release tag as the version
-        if: github.event_name == 'release'
+      - name: Set version (major.minor from package.json, patch = build number)
         shell: pwsh
-        run: npm version "${{ github.event.release.tag_name }}".TrimStart('v') --no-git-tag-version --allow-same-version
+        run: |
+          $base = node -p "require('./package.json').version.split('.').slice(0,2).join('.')"
+          $v = "$base.${{ github.run_number }}"
+          npm version $v --no-git-tag-version --allow-same-version
+          "VERSION=$v" >> $env:GITHUB_ENV
       - run: npx electron-builder --win nsis --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Beat-Drop-installer
-          path: |
-            dist/*.exe
-            dist/*.blockmap
-            dist/latest.yml
-      - name: Attach installer to the release
-        if: github.event_name == 'release'
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Beat Drop ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          body: ${{ github.event.head_commit.message }}
           files: |
             dist/*.exe
             dist/*.blockmap
