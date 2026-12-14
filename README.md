@@ -36,4 +36,4 @@ npm start
 
 ## Credits
 
-Electron (MIT), ffmpeg via ffmpeg-static (GPL), mp4-muxer (MIT), gl-transitions (MIT; two transitions BSD), d3-ease (BSD-3), lottie-web (MIT), fonts from Google Fonts / Fontsource (OFL: Titan One, Lilita One, Luckiest Guy, Bangers, Bebas Neue, Montserrat, Poppins, Archivo Black, Baloo 2, Righteous, Permanent Marker and more) plus Borsok and Unique (their own free licences).
+Electron (MIT), ffmpeg via ffmpeg-static (GPL), mp4-muxer (MIT), gl-transitions (MIT; two transitions BSD), d3-ease (BSD-3), lottie-web (MIT), fonts from Google Fonts / Fontsource (OFL: Titan One, Lilita One, Luckiest Guy, Bangers, Bebas Neue, Montserrat, Poppins, Archivo Black, Baloo 2, Righteous, Permanent Marker, Inter and more), DejaVu Sans (Bitstream Vera licence; see app/fonts/DejaVu-LICENSE.txt) plus Borsok and Unique (their own free licences).
