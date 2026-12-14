@@ -129,7 +129,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <h2>Selected clip</h2>
       <div id="selname" class="hint"></div>
       <button id="fillsel" class="go" hidden>Add a photo / video to this slot</button>
-      <div class="row"><button id="lock" title="Lock (L)">🔒 Lock clip</button></div>
+      <div class="row"><button id="lock" title="Lock (L)">🔒 Lock clip</button><button id="grpb" title="Group the selected clips (Ctrl+G)">Group</button><button id="ungrpb" title="Ungroup (Ctrl+Shift+G)">Ungroup</button></div>
       <div class="row"><button id="cover">☆ Set as cover</button><button id="endc">⚑ Set as end card</button></div>
       <div id="cardfx" hidden>
         <div class="kv"><label for="cfx" id="cfxl">Motion</label><select id="cfx"><option value="none">None</option><option value="popin">Pop in</option><option value="zoomout">Zoom-out reveal</option><option value="zoomin">Slow push in</option><option value="slideup">Slide up</option><option value="slideleft">Slide in from the right</option><option value="spin">Spin in</option><option value="blurin">Blur to focus</option><option value="flash">Flash in</option><option value="shake">Shake in</option><option value="softshake">Soft shake (handheld)</option><option value="elastic">Elastic pop</option><option value="bouncedrop">Bounce drop</option><option value="fadein">Fade in from black</option><option value="fadeblack">Fade to black at the end</option><option value="blurout">Blur out at the end</option><option value="pullaway">Pull away at the end</option></select></div>
@@ -141,7 +141,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div class="kv"><label for="cmo">Motion</label><select id="cmo"><option value="">None</option><option value="pushin">Slow push in</option><option value="pullout">Slow pull out</option><option value="punch">Punch in on the cut</option><option value="gzin">One long zoom in across the selection</option><option value="gzout">One long zoom out across the selection</option></select></div>
       <div class="kv"><label for="cmoa">Amount</label><select id="cmoa"><option value="0.08">Subtle</option><option value="0.18" selected>Medium</option><option value="0.35">Big</option></select></div>
       <button id="syncsel2">Re-cut only these clips on the beat</button>
-      <p class="hint" id="grouphint">Ctrl+click or Shift+click several clips to zoom, crop, filter or move them all together.</p>
+      <p class="hint" id="grouphint">Ctrl+click or Shift+click several clips to zoom, crop, stretch, filter or move them all together. Ctrl+G groups them so one click selects them all; with them selected, the Mix box fills just those clips.</p>
       <div class="kv"><label for="cfil">Filter</label><select id="cfil"><option value="none">None</option><option value="punchy">Punchy</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="vintage">Vintage</option><option value="dreamy">Dreamy</option><option value="bw">Black &amp; white</option></select></div>
       <p class="hint">Drag the picture to reposition it; drag a round corner handle (or scroll) to zoom. The faded part is what gets cropped out.</p>
       <div class="kv"><label for="ctr">Into next</label><select id="ctr"><option value="">Hard cut (no transition)</option></select></div>
@@ -260,7 +260,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .empty{position:absolute;left:12px;color:var(--dim);font-size:14px;pointer-events:none}
 </style>
 <div id="tlwrap">
-  <div id="tlbar"><label for="zoom">Zoom</label><input id="zoom" type="range" min="15" max="320" value="70"><span id="bpmread"></span><span style="flex:1"></span><span class="kh">Space play · ← → jump a beat · S split sound · Ctrl+click multi-select · Delete removes the selected item</span><span class="th">Tap to select · hold a clip, then drag to move it · pinch the preview to zoom</span></div>
+  <div id="tlbar"><label for="zoom">Zoom</label><input id="zoom" type="range" min="15" max="320" value="70"><span id="bpmread"></span><span style="flex:1"></span><span class="kh">Space play · ← → jump a beat · S split sound · Ctrl+click multi-select · Ctrl+G group · Delete removes the selected item</span><span class="th">Tap to select · hold a clip, then drag to move it · pinch the preview to zoom</span></div>
   <div id="tl"><div id="inner">
     <canvas id="grid"></canvas>
     <div class="lane" id="xlane"><div class="empty" id="xempty" style="top:5px">Text goes here (+ Text)</div></div>
@@ -505,7 +505,7 @@ function addText(){
 }
 
 /* ---------- undo ---------- */
-const CK=['lk','mo','gz','tr','dur','px','py','z','fit','filter','type','el','url','thumb','name','mediaId','nat'];
+const CK=['g','lk','mo','gz','tr','dur','px','py','z','fit','filter','type','el','url','thumb','name','mediaId','nat'];
 function snap(){hist.push({clips:S.clips.map(c=>({c,s:Object.fromEntries(CK.map(k=>[k,c[k]]))})),texts:S.texts.map(x=>({...x})),segs:S.segs.map(g=>({...g})),asel:S.asel,endc:S.endc&&{...S.endc},lmode:S.lmode,lcust:S.lcust,audio:S.audio,bpm:S.bpm,phase:S.phase,cover:S.cover&&{...S.cover}});if(hist.length>100)hist.shift()}
 function undo(){while(hist.length&&hist[hist.length-1]===null)hist.pop();const h=hist.pop();if(!h)return toast('Nothing to undo');
   S.clips=h.clips.map(x=>Object.assign(x.c,x.s));S.texts=h.texts;S.segs=h.segs;S.asel=h.asel;TB=null;S.lmode=h.lmode;S.lcust=h.lcust;S.audio=h.audio;S.cover=h.cover;S.endc=h.endc;setGrid(h.bpm,h.phase);
@@ -605,8 +605,10 @@ function updCrop(){
   const key=c.id+'|'+Math.round(Wd)+'|'+Math.round(Hd)+'|'+c.filter+'|'+(c.type==='video'?c.el.currentTime.toFixed(2):'');
   if(key!==gkey){gkey=key;const gw=Math.max(1,Math.min(1400,Math.round(Wd))),gh=Math.max(1,Math.round(gw*Hd/Wd));ghost.width=gw;ghost.height=gh;const gx=ghost.getContext('2d');gx.filter=FILT[c.filter]||'none';try{gx.drawImage(c.el,0,0,gw,gh)}catch(e){}}
 }
-function panStart(el,e,c){if(c.lk){S.sel=c.id;renderTL();return toast('That clip is locked')}S.sel=c.id;S.tsel=null;snap();renderTL();let[px,py]=cvPt(e),ox=c.px,oy=c.py,ch=false;
-  drag(el,e,ev=>{if(pinch){[px,py]=cvPt(ev);ox=c.px;oy=c.py;return}const[qx,qy]=cvPt(ev);c.px=ox+(qx-px)/W;c.py=oy+(qy-py)/H;clampCrop(c);ch=true;dirty=true},()=>{if(!ch)hist.pop()})}
+window.__bd={get S(){return S},seek:t=>seek(t),ser:()=>serialize()};
+function grpOf(c){return S.msel.size>1&&S.msel.has(c.id)?S.clips.filter(x=>S.msel.has(x.id)&&!x.lk):[c]}
+function panStart(el,e,c){if(c.lk){S.sel=c.id;renderTL();return toast('That clip is locked')}S.sel=c.id;S.tsel=null;snap();renderTL();const G=grpOf(c);let[px,py]=cvPt(e),o=G.map(x=>[x.px,x.py]),ch=false;
+  drag(el,e,ev=>{if(pinch){[px,py]=cvPt(ev);o=G.map(x=>[x.px,x.py]);return}const[qx,qy]=cvPt(ev);G.forEach((x,i)=>{x.px=o[i][0]+(qx-px)/W;x.py=o[i][1]+(qy-py)/H;clampCrop(x)});ch=true;dirty=true},()=>{if(!ch)hist.pop()})}
 
 /* ---------- drawing ---------- */
 function drawClip(c,t){
@@ -814,7 +816,7 @@ function renderTL(){
     $('#endc').textContent=isE?'⚑ End card (click to unset)':'⚑ Set as end card';$('#endc').classList.toggle('go',!!isE);
     $('#cardfx').hidden=!(isC||isE);if(isC||isE){$('#cfxl').textContent=isC?'Cover motion':'End motion';$('#cfx').value=(isC?S.cover.fx:S.endc.fx)||'none'}$('#fillsel').hidden=sc.type!=='empty'}
   if(sc){$('#selname').textContent=S.msel.size>1?S.msel.size+' clips selected (Ctrl+click to add or remove, Shift+click for a range)':sc.name;$('#seld').textContent=sc.dur.toFixed(2)+'s · '+(sc.dur/S.period).toFixed(1)+' beats';{const T0=S.msel.size>1?S.clips.filter(x=>S.msel.has(x.id)):[sc],allL=T0.every(x=>x.lk);$('#lock').textContent=allL?'🔓 Unlock'+(T0.length>1?' '+T0.length+' clips':' clip'):'🔒 Lock'+(T0.length>1?' '+T0.length+' clips':' clip');$('#lock').classList.toggle('go',allL)}
-  $('#cmo').value=sc.mo&&sc.mo.fx||'';if(sc.mo)$('#cmoa').value=String(sc.mo.a||.18);$('#grouphint').textContent=S.msel.size>1?'Zoom, frame, filter, crop reset and motion now change all '+S.msel.size+' selected clips.':'Ctrl+click or Shift+click several clips to zoom, crop, filter or move them all together.';$('#ctr').value=sc.tr&&sc.tr.n||'';if(sc.tr)$('#ctrd').value=String(sc.tr.b||.5);$('#cz').min=sc.fit==='fill'?1:.3;$('#cz').value=sc.z;$('#cfit').value=sc.fit;$('#cfil').value=sc.filter}
+  $('#cmo').value=sc.mo&&sc.mo.fx||'';if(sc.mo)$('#cmoa').value=String(sc.mo.a||.18);$('#grouphint').textContent=S.msel.size>1?'Zoom, frame, filter, crop reset and motion now change all '+S.msel.size+' selected clips.':'Ctrl+click or Shift+click several clips to zoom, crop, stretch, filter or move them all together. Ctrl+G groups them so one click selects them all; with them selected, the Mix box fills just those clips.';$('#ctr').value=sc.tr&&sc.tr.n||'';if(sc.tr)$('#ctrd').value=String(sc.tr.b||.5);$('#cz').min=sc.fit==='fill'?1:.3;$('#cz').value=sc.z;$('#cfit').value=sc.fit;$('#cfil').value=sc.filter}
   const st=S.texts.find(x=>x.id===S.tsel);$('#txtbox').hidden=!st;
   $('#txtbox').classList.toggle('stkmode',!!(st&&st.kind==='lottie'));$('#txth').textContent=st&&st.kind==='lottie'?'Selected sticker':'Selected text';
   if(st&&st.kind==='lottie'){$('#tsize').value=st.size;$('#tanim').value=st.anim}
@@ -833,7 +835,7 @@ function renderClips(){
     const cls='clip'+(c.lk?' locked':'')+(c.tr&&c.tr.n?' hastr':'')+(c.id===S.sel?' sel':'')+(S.msel.has(c.id)?' msel':'')+(c.type==='video'?' vid':'')+(dragging?' drag':'')+(S.cover&&S.cover.id===c.id?' cover':'')+(S.endc&&S.endc.id===c.id?' endc':'')+(c.type==='empty'?' empty':'');
     if(el.className!==cls)el.className=cls;
     el.style.left=c.start*S.pps+'px';el.style.width=Math.max(6,c.dur*S.pps-2)+'px';el.style.transform=dragging?'translateX('+S.drag.dx+'px)':'';
-    const bg=c.thumb?'url("'+c.thumb+'")':'';if(el._bg!==bg){el.style.backgroundImage=bg;el._bg=bg}
+    const gc=c.g?'hsl('+((c.g*137)%360)+' 90% 62%)':'',bg=(gc?'linear-gradient('+gc+','+gc+') top/100% 7px no-repeat'+(c.thumb?',':''):'')+(c.thumb?'url("'+c.thumb+'") center/cover no-repeat':'');el.title=c.g?'Grouped (click selects the whole group; Ctrl+Shift+G ungroups)':'';if(el._bg!==bg){el.style.background=bg?bg+(c.thumb?' #3a2742':c.type==='empty'?',repeating-linear-gradient(45deg,#2a1d30 0 8px,#34243c 8px 16px)':' #3a2742'):'';el._bg=bg}
     const nm=c.type==='empty'?'+ add':c.name;if(el._nm!==nm){el.firstChild.textContent=nm;el._nm=nm}}
   for(const[id,el]of clipEls)if(!seen.has(id)){el.remove();clipEls.delete(id)}}
 function drawGrid(){
@@ -877,25 +879,26 @@ vlane.addEventListener('pointerdown',touchGate(e=>{
   const c=S.clips.find(x=>x.id==el.dataset.id);
   if((e.ctrlKey||e.metaKey)&&e.target.tagName!=='I'){if(S.sel!=null&&!S.msel.size)S.msel.add(S.sel);if(S.msel.has(c.id))S.msel.delete(c.id);else S.msel.add(c.id);S.sel=c.id;S.tsel=null;S.asel=null;renderTL();return}
   if(e.shiftKey&&S.sel!=null&&e.target.tagName!=='I'){const a=S.clips.findIndex(x=>x.id===S.sel),b=S.clips.indexOf(c);if(a>=0){for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.msel.add(S.clips[i].id);S.sel=c.id;S.asel=null;renderTL();return}}
-  if(!S.msel.has(c.id))S.msel.clear();S.sel=c.id;S.tsel=null;S.asel=null;
+  if(!S.msel.has(c.id)){S.msel.clear();if(c.g)for(const x of S.clips)if(x.g===c.g)S.msel.add(x.id);if(S.msel.size<2)S.msel.clear()}S.sel=c.id;S.tsel=null;S.asel=null;
   if(c.lk){renderTL();seek(c.start+.001);const x0=e.clientX;drag(vlane,e,ev=>{if(Math.abs(ev.clientX-x0)>6&&!vlane._lkt){vlane._lkt=1;toast('That clip is locked. Unlock it to move or resize it.')}},()=>{vlane._lkt=0});return}
   snap();
   const resize=e.target.tagName==='I',x0=e.clientX;let changed=false;
   // dragging one clip of a selection moves the whole selection (locked clips stay put)
-  const grp=!resize&&S.msel.size>1&&S.msel.has(c.id)?S.clips.filter(x=>S.msel.has(x.id)&&!x.lk):[c];
+  const grp=grpOf(c),d0=grp.map(x=>x.dur),cd0=c.dur;
   const gset=new Set(grp.map(x=>x.id));
   S.drag=resize?null:{id:c.id,ids:gset,dx:0,moved:false};renderTL();
   const insPos=tp=>{let i=0;for(const x of S.clips){if(gset.has(x.id))continue;if(x.start+x.dur/2<tp)i++}return i};
   const anchor=()=>{layout();const g0=grp[0];return xT(e.clientX)-g0.start};
-  const off0=anchor();
+  const off0=anchor(),s0=c.start,kb=grp.filter(x=>x!==c&&S.clips.indexOf(x)<S.clips.indexOf(c)).length;
   drag(vlane,e,ev=>{
-    if(resize){let end=xT(ev.clientX);if(!ev.altKey)end=snapT(end);const nd=Math.max(.1,end-c.start);if(nd!==c.dur){c.dur=nd;changed=true;renderTL()}}
+    if(resize){let end=xT(ev.clientX);if(!ev.altKey)end=snapT(end);const dd=Math.max(.1-cd0,(end-s0-cd0)/(kb+1));let ch2=false;grp.forEach((x,i)=>{const nd=Math.max(.1,d0[i]+dd);if(nd!==x.dur){x.dur=nd;ch2=true}});if(ch2){changed=true;renderTL()}}
     else{const dx=ev.clientX-x0;if(Math.abs(dx)>4)S.drag.moved=true;if(S.drag.moved){S.drag.dx=dx;renderTL();const tp=xT(ev.clientX)-off0,ins=insPos(tp),ref=S.clips.filter(x=>!gset.has(x.id))[ins];
       $('#ins').style.display='block';$('#ins').style.left=((ref?ref.start:layout())*S.pps-1)+'px'}}
   },ev=>{$('#ins').style.display='none';
     if(S.drag&&S.drag.moved){const ins=insPos(xT(ev.clientX)-off0),rest=S.clips.filter(x=>!gset.has(x.id));rest.splice(ins,0,...grp);
       const ec=S.endc&&rest.find(x=>x.id===S.endc.id);if(ec&&rest[rest.length-1]!==ec){rest.splice(rest.indexOf(ec),1);rest.push(ec)}
       S.clips=rest;changed=true;if(grp.length>1)toast('Moved '+grp.length+' clips together')}
+    else if(resize&&changed&&grp.length>1)toast('Resized '+grp.length+' clips together')
     else if(!resize){seek(c.start+.001);if(c.type==='empty'){S.fillTarget=c.id;$('#fm').click()}}
     if(!changed)hist.pop();S.drag=null;renderTL();draw()})
 }));
@@ -967,11 +970,11 @@ cv.addEventListener('pointerdown',e=>{if(ptrs.size>1)return;
 });
 ghost.addEventListener('pointerdown',e=>{if(ptrs.size>1)return;const c=S.clips.find(x=>x.id===S.sel);if(c)panStart(ghost,e,c)});
 cropL.querySelectorAll('b').forEach(h=>h.addEventListener('pointerdown',e=>{e.stopPropagation();const c=S.clips.find(x=>x.id===S.sel);if(!c)return;snap();
-  const cx=W/2+c.px*W,cy=H/2+c.py*H,[px,py]=cvPt(e),d0=Math.hypot(px-cx,py-cy)||1,z0=c.z;
-  drag(h,e,ev=>{const[qx,qy]=cvPt(ev);c.z=z0*Math.hypot(qx-cx,qy-cy)/d0;clampCrop(c);$('#cz').value=c.z;dirty=true})}));
+  const G=grpOf(c),cx=W/2+c.px*W,cy=H/2+c.py*H,[px,py]=cvPt(e),d0=Math.hypot(px-cx,py-cy)||1,z0=G.map(x=>x.z);
+  drag(h,e,ev=>{const[qx,qy]=cvPt(ev),r=Math.hypot(qx-cx,qy-cy)/d0;G.forEach((x,i)=>{x.z=z0[i]*r;clampCrop(x)});$('#cz').value=c.z;dirty=true})}));
 cv.addEventListener('wheel',e=>{const c=active(S.t);if(!c)return;e.preventDefault();if(S.sel!==c.id){S.sel=c.id;S.tsel=null;renderTL()}
   if(!cv.wz){snap();cv.wz=1}clearTimeout(cv.wt);cv.wt=setTimeout(()=>cv.wz=0,500);
-  c.z*=e.deltaY<0?1.05:.95;clampCrop(c);$('#cz').value=c.z;dirty=true},{passive:false});
+  for(const x of grpOf(c)){x.z*=e.deltaY<0?1.05:.95;clampCrop(x)}$('#cz').value=c.z;dirty=true},{passive:false});
 
 /* ---------- drag & drop files ---------- */
 let dc=0;
@@ -1183,6 +1186,10 @@ function mixSlots(){if($('#pmode').value==='count'||!S.audio||S.every===0)return
   let k0=kAt(0);if(beatT(k0)<-1e-6)k0++;let kd=k0;for(let i=0;i<4;i++)if(isDown(k0+i)){kd=k0+i;break}
   let n=0;while(fbT(kd+(n+1)*S.every)<=L+1e-3&&n<500)n++;return Math.max(1,n)}
 function mixIn(){if(!S.pool.length)return toast('Drop some photos into the Mix box first');
+  if(S.msel.size>1){const T=S.clips.filter(x=>S.msel.has(x.id)&&!x.lk&&!(S.cover&&S.cover.id===x.id)&&!(S.endc&&S.endc.id===x.id));
+    if(!T.length)return toast('Those clips are locked or are the cover / end card');snap();const order=evenMix(S.pool.map(p=>p.id),T.length);
+    T.forEach((c,i)=>{const it=S.pool.find(p=>p.id===order[i]);if(c.type==='video')c.el.pause();Object.assign(c,{type:it.type,el:it.type==='video'?mkVideo(it.url):it.el,url:it.url,thumb:it.thumb,name:it.name,mediaId:it.mediaId,nat:it.nat,px:it.px,py:it.py,z:it.z,fit:it.fit,filter:it.filter})});
+    renderTL();draw();return toast('Mixed Mix-box photos into the '+T.length+' selected clips only. Timing and everything else stayed put. Press again for a new mix.')}
   const endKeep=S.endc?S.clips.find(c=>c.id===S.endc.id):null,n=Math.max(1,mixSlots()-(endKeep?1:0)),order=evenMix(S.pool.map(p=>p.id),n);
   snap();const coverFx=S.cover&&S.cover.fx;
   const made=order.map(pid=>{const it=S.pool.find(p=>p.id===pid);return{id:nid++,type:it.type,el:it.type==='video'?mkVideo(it.url):it.el,url:it.url,thumb:it.thumb,name:it.name,mediaId:it.mediaId,dur:S.period,nat:it.nat,px:it.px,py:it.py,z:it.z,fit:it.fit,filter:it.filter,mo:null,gz:null,tr:null}});
@@ -1194,6 +1201,9 @@ function mixIn(){if(!S.pool.length)return toast('Drop some photos into the Mix b
   const counts={};for(const id of order)counts[id]=(counts[id]||0)+1;const v=Object.values(counts);
   toast('Mixed '+n+' clips from '+S.pool.length+' photo'+(S.pool.length>1?'s':'')+' ('+(Math.min(...v)===Math.max(...v)?v[0]+' each':Math.min(...v)+'–'+Math.max(...v)+' each')+'). Press again for a new mix.')}
 $('#pmix').onclick=mixIn;
+function groupSel(){const T=S.clips.filter(x=>S.msel.has(x.id));if(T.length<2)return toast('Ctrl+click or Shift+click 2 or more clips, then press Ctrl+G to group them');snap();const g=nid++;for(const x of T)x.g=g;renderTL();toast('Grouped '+T.length+' clips. Click any of them to select the whole group: drag, stretch, crop, zoom, shuffle or Mix them together.')}
+function ungroupSel(){const c=selC();const T=S.msel.size>1?S.clips.filter(x=>S.msel.has(x.id)):c?[c]:[];const gs=new Set(T.map(x=>x.g).filter(Boolean));if(!gs.size)return toast('Nothing grouped here');snap();for(const x of S.clips)if(gs.has(x.g))x.g=null;renderTL();toast('Ungrouped')}
+$('#grpb').onclick=groupSel;$('#ungrpb').onclick=ungroupSel;
 $('#lock').onclick=()=>{const c=selC();if(!c)return;const T=S.msel.size>1?S.clips.filter(x=>S.msel.has(x.id)):[c],v=!T.every(x=>x.lk);snap();for(const x of T)x.lk=v;renderTL();toast(v?'Locked '+T.length+' clip'+(T.length>1?'s':'')+': nothing will move, resize, re-time, shuffle or delete '+(T.length>1?'them':'it')+'.':'Unlocked')};
 $('#call').onclick=()=>{const c=selC();if(c){snap();S.clips.forEach(x=>x.filter=c.filter);draw();toast('Filter applied to all clips')}};
 $('#ttext').addEventListener('focus',()=>snap());
@@ -1229,6 +1239,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   if(e.code==='Space'){e.preventDefault();S.playing?pause():play()}
   else if((e.key==='z'||e.key==='Z')&&(e.metaKey||e.ctrlKey)){e.preventDefault();undo()}
   else if(e.key==='Delete'||e.key==='Backspace'){if(S.sel){e.preventDefault();$('#del').onclick()}else if(S.tsel){e.preventDefault();$('#tdel').onclick()}else if(S.asel){e.preventDefault();delSeg()}}
+  else if((e.key==='g'||e.key==='G')&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.shiftKey?ungroupSel():groupSel()}
   else if((e.key==='l'||e.key==='L')&&!e.ctrlKey&&!e.metaKey){if(S.sel!=null)$('#lock').onclick()}
   else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();splitAudio()}
   else if((e.key==='a'||e.key==='A')&&(e.ctrlKey||e.metaKey)){e.preventDefault();S.clips.forEach(c=>S.msel.add(c.id));if(S.clips[0])S.sel=S.clips[0].id;renderTL()}
@@ -1245,7 +1256,7 @@ const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'r
 function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,soft:S.soft,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
   pool:S.pool.map(p=>({mediaId:p.mediaId,name:p.name,type:p.type,px:p.px,py:p.py,z:p.z,fit:p.fit,filter:p.filter})),
   audio:S.audio?{mediaId:S.audio.mediaId,name:S.audio.name,segs:S.segs.map(g=>({src:g.src,dur:g.dur}))}:null,
-  clips:S.clips.map(c=>({lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
+  clips:S.clips.map(c=>({g:c.g||null,lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
   texts:S.texts.map(({bb,...x})=>x),cover:S.cover?{idx:S.clips.findIndex(c=>c.id===S.cover.id),off:S.cover.off,fx:S.cover.fx||'none'}:null,endc:S.endc?{idx:S.clips.findIndex(c=>c.id===S.endc.id),fx:S.endc.fx||'none'}:null}}
 function coverTime(){layout();const c=S.cover&&S.clips.find(x=>x.id===S.cover.id);if(c)return c.start+Math.min(S.cover.off,Math.max(0,c.dur-.02));const f=S.clips.find(x=>x.type!=='empty');return f?f.start+Math.min(.3,f.dur/2):0}
 async function renderAt(t){const keep=S.t;layout();S.t=t;const c=active(t);let vt=null;
@@ -1294,7 +1305,7 @@ async function openProject(p,asTemplate){
   S.lmode=d.lmode;$('#lmode').value=S.lmode;
   const loaded=await Promise.all(clipJobs.map(async job=>{let[cd,c]=await job;
     if(!c)c=emptySlot(cd.dur);
-    Object.assign(c,{lk:!!cd.lk,mo:cd.mo||null,gz:cd.gz||null,tr:cd.tr||null,dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
+    Object.assign(c,{g:cd.g||null,lk:!!cd.lk,mo:cd.mo||null,gz:cd.gz||null,tr:cd.tr||null,dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
   S.clips.push(...loaded);
   S.texts=(d.texts||[]).map(x=>({...x,id:nid++}));
   if(!asTemplate&&d.pool&&d.pool.length){const items=await Promise.all(d.pool.map(async pd=>{const m=await dbGet('media',pd.mediaId).catch(()=>null);if(!m)return null;try{const c=await makeClip(m.blob,pd.name,m.id);savedMedia.add(m.id);return Object.assign(c,{px:pd.px||0,py:pd.py||0,z:pd.z||1,fit:pd.fit||'fill',filter:pd.filter||'none',start:0,dur:1})}catch(e){return null}}));S.pool=items.filter(Boolean)}
@@ -1334,7 +1345,7 @@ $('#pname').oninput=e=>{S.projName=e.target.value.trim()||'Untitled edit'};
 $('#tmpl').onclick=()=>{if(!idb)return toast("Saving isn't available here");$('#tname').value=S.projName+' template';$('#mtpl').classList.add('on');setTimeout(()=>$('#tname').select(),30)};
 $('#tcancel').onclick=()=>$('#mtpl').classList.remove('on');
 $('#tsave').onclick=async()=>{const name=$('#tname').value.trim()||'Template',d=serialize();
-  d.clips=d.clips.map(c=>({lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));
+  d.clips=d.clips.map(c=>({g:c.g||null,lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));
   try{await saveMedia([d.audio&&d.audio.mediaId]);await dbPut('templates',{id:newId(),name,updated:Date.now(),slots:d.clips.length,len:tlLen(),data:d});$('#mtpl').classList.remove('on');toast('Template saved. Find it on the home screen.')}
   catch(e){toast("Couldn't save the template")}};
 $('#tname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tsave').click()});
