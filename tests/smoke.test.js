@@ -1,0 +1,86 @@
+// Beat Drop end-to-end smoke test.
+// Drives the real app: builds an edit with sound, photos, text, a sticker, a transition, cover + end card,
+// exports it, checks the MP4 with ffmpeg, then restarts the app and checks the edit reopens intact.
+// Run with: npm test
+const { _electron } = require('playwright-core');
+const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+const electronPath = require('electron');
+const ffmpeg = require('ffmpeg-static');
+const APP = path.join(__dirname, '..');
+const FX = f => path.join(__dirname, 'fixtures', f);
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdrop-test-'));
+const errors = [];
+let step = 'start';
+const ok = (cond, msg) => { if (!cond) throw new Error(msg); console.log('  ✓ ' + msg); };
+
+async function launch() {
+  const args = [APP, '--user-data-dir=' + userData];
+  if (process.platform === 'linux') args.unshift('--no-sandbox');
+  const app = await _electron.launch({ executablePath: electronPath, args });
+  const w = await app.firstWindow();
+  w.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  w.on('console', m => { if (m.type() === 'error' && !/net::ERR|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); if (/transition failed/.test(m.text())) errors.push(m.text()); });
+  await w.waitForTimeout(1500);
+  return { app, w };
+}
+const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await w.evaluate(fn)) return true; await w.waitForTimeout(150); } return false; };
+
+(async () => {
+  console.log('Beat Drop smoke test');
+  let { app, w } = await launch();
+  step = 'new edit';
+  await w.click('#newp');
+  await w.setInputFiles('#fs', FX('beat.wav')); await w.waitForTimeout(1200);
+  ok((await w.inputValue('#bpm')) !== '120.0', 'sound loaded and tempo detected (' + await w.inputValue('#bpm') + ' BPM)');
+  await w.setInputFiles('#fm', [FX('photo1.png'), FX('photo2.png'), FX('photo3.png')]); await w.waitForTimeout(1200);
+  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 3, '3 photos added');
+  await w.click('#every button[data-v="4"]'); await w.click('#sync');
+  step = 'text + sticker';
+  await w.click('#addt'); await w.fill('#ttext', 'smoke test caption'); await w.dispatchEvent('#ttext', 'input');
+  await w.selectOption('#tfont', 'lilita'); await w.selectOption('#tanim', 'elastic');
+  await w.setInputFiles('#fl', FX('sticker.json')); await w.waitForTimeout(400);
+  ok(await w.evaluate(() => document.querySelectorAll('.txt').length) === 2, 'text and sticker added');
+  step = 'transition + cards';
+  ok(await w.evaluate(() => document.querySelectorAll('#ctr option').length) > 400, 'transition library loaded');
+  ok(await w.evaluate(() => !!document.createElement('canvas').getContext('webgl')), 'WebGL available for transitions');
+  ok(await w.evaluate(() => typeof window.lottie === 'object' && typeof window.d3 === 'object'), 'Lottie and easing libraries loaded');
+  await w.click('.clip >> nth=0', { position: { x: 20, y: 20 } });
+  await w.selectOption('#ctr', 'WhipPan'); await w.waitForTimeout(300); await w.evaluate(() => document.querySelector('#play').click()); // stop the preview
+  await w.click('#cover'); await w.selectOption('#cfx', 'spin');
+  await w.click('.clip >> nth=2', { position: { x: 20, y: 20 } }); await w.click('#endc'); await w.selectOption('#cfx', 'fadeblack');
+  await w.fill('#pname', 'Smoke test edit'); await w.dispatchEvent('#pname', 'input');
+  step = 'export';
+  await w.click('#exp');
+  ok(await until(w, () => document.querySelector('#mdone').classList.contains('on'), 180000), 'export finished');
+  const b64 = await w.evaluate(async () => { const r = await fetch(document.querySelector('#outv').src); const a = new Uint8Array(await (await r.blob()).arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); });
+  const out = path.join(userData, 'smoke.mp4'); fs.writeFileSync(out, Buffer.from(b64, 'base64'));
+  let info = ''; try { execFileSync(ffmpeg, ['-hide_banner', '-i', out, '-f', 'null', '-'], { stdio: 'pipe' }); } catch (e) { info = String(e.stderr || ''); }
+  if (!info) info = execFileSync(ffmpeg, ['-hide_banner', '-i', out, '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }) || '';
+  const probe = (() => { try { return execFileSync(ffmpeg, ['-hide_banner', '-i', out], { stdio: 'pipe', encoding: 'utf8' }); } catch (e) { return String(e.stderr); } })();
+  ok(/Video: h264/.test(probe) && /1080x1920/.test(probe), 'video is H.264 1080x1920');
+  ok(/Audio: aac/.test(probe), 'audio is AAC');
+  ok(/30 fps/.test(probe), 'constant 30 fps');
+  const dec = (() => { try { execFileSync(ffmpeg, ['-v', 'error', '-i', out, '-f', 'null', '-'], { stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr); } })();
+  ok(dec.trim() === '', 'file decodes with no errors');
+  const raw = fs.readFileSync(out);
+  ok(raw.indexOf('moov') < raw.indexOf('mdat'), 'fast-start (index before data)');
+  ok(raw.indexOf('Lavc') < 0 && raw.indexOf('Lavf') < 0, 'no encoder tags left in the file');
+  step = 'reopen';
+  await w.evaluate(() => document.querySelector('#close').click());
+  await w.click('#homeb'); await w.waitForTimeout(1500);
+  await app.close();
+  ({ app, w } = await launch());
+  ok(await w.evaluate(() => [...document.querySelectorAll('#plist .pcard b')].some(b => b.textContent === 'Smoke test edit')), 'edit is on the home screen after a restart');
+  await w.locator('#plist .pcard', { hasText: 'Smoke test edit' }).locator('button[data-a=open]').click();
+  await until(w, () => document.querySelector('#homev').hidden && document.querySelectorAll('.clip').length > 0, 20000);
+  await w.waitForTimeout(800);
+  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 3, 'all 3 photos came back');
+  ok(await w.evaluate(() => document.querySelectorAll('.txt').length) === 2, 'text and sticker came back');
+  ok(await w.evaluate(() => document.querySelectorAll('.clip.hastr').length) === 1, 'transition came back');
+  ok(await w.evaluate(() => document.querySelectorAll('.clip.cover').length === 1 && document.querySelectorAll('.clip.endc').length === 1), 'cover and end card came back');
+  await app.close();
+  ok(errors.length === 0, 'no errors in the app' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  console.log('PASS');
+  if (!process.env.KEEP) fs.rmSync(userData, { recursive: true, force: true }); else console.log('kept ' + userData);
+  process.exit(0);
+})().catch(e => { console.error('FAIL at step "' + step + '": ' + e.message); if (errors.length) console.error(errors.join('\n')); process.exit(1); });

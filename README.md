@@ -21,6 +21,10 @@ Every push to `main` builds a new installer and publishes it as a release automa
 
 Revert the bad commit (or ask Claude to). The revert is a new push, so it ships as a new, higher version and the app offers it like any other update. Older installers stay on the Releases page.
 
+## Tests
+
+`npm test` drives the real app end to end: sound, photos, text, a Lottie sticker, a transition, cover and end card, an export (checked with ffmpeg: H.264 1080x1920, AAC, 30 fps, fast-start, no encoder tags) and a restart to make sure the edit reopens intact. GitHub runs it before every release, so a broken build never ships.
+
 ## Running from source
 
 ```
@@ -32,4 +36,4 @@ npm start
 
 ## Credits
 
-Electron (MIT), ffmpeg via ffmpeg-static (GPL), mp4-muxer (MIT), fonts from Google Fonts / Fontsource (OFL) plus Borsok and Unique (their own free licences).
+Electron (MIT), ffmpeg via ffmpeg-static (GPL), mp4-muxer (MIT), gl-transitions (MIT; two transitions BSD), d3-ease (BSD-3), lottie-web (MIT), fonts from Google Fonts / Fontsource (OFL: Titan One, Lilita One, Luckiest Guy, Bangers, Bebas Neue, Montserrat, Poppins, Archivo Black, Baloo 2, Righteous, Permanent Marker and more) plus Borsok and Unique (their own free licences).

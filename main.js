@@ -23,6 +23,8 @@ function createWindow() {
   win.webContents.on('will-navigate', e => e.preventDefault());
 }
 
+// if the graphics card is blocked, still allow software WebGL so transitions keep working
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 Menu.setApplicationMenu(null);
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

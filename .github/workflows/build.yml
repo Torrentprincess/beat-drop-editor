@@ -25,6 +25,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Smoke test (blocks the release if anything is broken)
+        run: npm test
+        timeout-minutes: 10
       - name: Set version (major.minor from package.json, patch = build number)
         shell: pwsh
         run: |

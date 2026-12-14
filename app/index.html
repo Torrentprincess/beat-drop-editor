@@ -109,18 +109,19 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <button id="play" title="Play / pause (space)">▶</button>
       <button id="addm">+ Photos / videos</button>
       <button id="addt">+ Text</button>
+      <button id="adds2" title="Add an animated sticker (Lottie JSON, e.g. from LottieFiles)">+ Sticker</button>
       <button id="adds">+ Sound</button>
     </div>
   </div>
   <aside>
     <section id="txtbox" class="hl" hidden>
-      <h2>Selected text</h2>
-      <textarea id="ttext" aria-label="Text"></textarea>
-      <div class="kv"><label for="tfont">Font</label><select id="tfont"><option value="titan">Titan One (closest to that CapCut look)</option><option value="sniglet">Sniglet (rounder)</option><option value="puff">DynaPuff (bubbly)</option><option value="fredoka">Fredoka (softer)</option><option value="borsok">Borsok</option><option value="u700">Unique Bold</option><option value="u600">Unique SemiBold</option><option value="u500">Unique Medium</option><option value="u400">Unique Regular</option><option value="u300">Unique Light</option><option value="u200">Unique ExtraLight</option><option value="u100">Unique Thin</option><option value="sans">Clean bold</option><option value="anton">Tall impact</option><option value="script">Script</option><option value="hand">Handwritten</option><option value="serif">Serif</option><option value="__up">Upload a font file…</option></select></div>
-      <div class="kv"><label for="tstyle">Style</label><select id="tstyle"><option value="capcut">Outline + 3D shadow</option><option value="outline">Outline</option><option value="drop">3D shadow only</option><option value="glow">Glow</option><option value="neon">Neon</option><option value="box">Box behind</option><option value="shadow">Soft shadow</option><option value="plain">Plain</option></select></div>
+      <h2 id="txth">Selected text</h2>
+      <textarea id="ttext" class="tonly" aria-label="Text"></textarea>
+      <div class="kv tonly"><label for="tfont">Font</label><select id="tfont"><option value="titan">Titan One (closest to that CapCut look)</option><option value="lilita">Lilita One</option><option value="luckiest">Luckiest Guy</option><option value="bangers">Bangers</option><option value="bebas">Bebas Neue</option><option value="montserrat">Montserrat Black</option><option value="poppins">Poppins Black</option><option value="archivo">Archivo Black</option><option value="baloo">Baloo 2</option><option value="righteous">Righteous</option><option value="marker">Permanent Marker</option><option value="sniglet">Sniglet (rounder)</option><option value="puff">DynaPuff (bubbly)</option><option value="fredoka">Fredoka (softer)</option><option value="borsok">Borsok</option><option value="u700">Unique Bold</option><option value="u600">Unique SemiBold</option><option value="u500">Unique Medium</option><option value="u400">Unique Regular</option><option value="u300">Unique Light</option><option value="u200">Unique ExtraLight</option><option value="u100">Unique Thin</option><option value="sans">Clean bold</option><option value="anton">Tall impact</option><option value="script">Script</option><option value="hand">Handwritten</option><option value="serif">Serif</option><option value="__up">Upload a font file…</option></select></div>
+      <div class="kv tonly"><label for="tstyle">Style</label><select id="tstyle"><option value="capcut">Outline + 3D shadow</option><option value="outline">Outline</option><option value="drop">3D shadow only</option><option value="glow">Glow</option><option value="neon">Neon</option><option value="box">Box behind</option><option value="shadow">Soft shadow</option><option value="plain">Plain</option></select></div>
       <div class="kv"><label for="tsize">Size</label><input id="tsize" type="range" min="40" max="300" value="130"></div>
-      <div class="kv"><label for="tcolor">Colour</label><div class="row"><input id="tcolor" type="color" value="#ffffff"><button class="sw" data-c="#ffffff" style="background:#fff;width:30px;min-height:30px;padding:0" aria-label="White"></button><button class="sw" data-c="#ff6fae" style="background:#ff6fae;width:30px;min-height:30px;padding:0" aria-label="Pink"></button><button class="sw" data-c="#ffd66b" style="background:#ffd66b;width:30px;min-height:30px;padding:0" aria-label="Yellow"></button><button class="sw" data-c="#111111" style="background:#111;width:30px;min-height:30px;padding:0" aria-label="Black"></button></div></div>
-      <div class="kv"><label for="tanim">Animate</label><select id="tanim"><option value="pop">Pop in</option><option value="fade">Fade in &amp; out</option><option value="slide">Slide up</option><option value="type">Typewriter</option><option value="beat">Bounce on beat</option><option value="wiggle">Wiggle</option><option value="softshake">Soft shake</option><option value="none">None</option></select></div>
+      <div class="kv tonly"><label for="tcolor">Colour</label><div class="row"><input id="tcolor" type="color" value="#ffffff"><button class="sw" data-c="#ffffff" style="background:#fff;width:30px;min-height:30px;padding:0" aria-label="White"></button><button class="sw" data-c="#ff6fae" style="background:#ff6fae;width:30px;min-height:30px;padding:0" aria-label="Pink"></button><button class="sw" data-c="#ffd66b" style="background:#ffd66b;width:30px;min-height:30px;padding:0" aria-label="Yellow"></button><button class="sw" data-c="#111111" style="background:#111;width:30px;min-height:30px;padding:0" aria-label="Black"></button></div></div>
+      <div class="kv"><label for="tanim">Animate</label><select id="tanim"><option value="pop">Pop in</option><option value="fade">Fade in &amp; out</option><option value="slide">Slide up</option><option value="type">Typewriter</option><option value="beat">Bounce on beat</option><option value="wiggle">Wiggle</option><option value="softshake">Soft shake</option><option value="elastic">Elastic pop</option><option value="bouncedrop">Bounce drop</option><option value="none">None</option></select></div>
       <p class="hint">Long text wraps to fit the frame automatically. Drag the text on the preview to place it. Drag its bar in the timeline to time it.</p>
       <div class="row"><button id="tdup">Duplicate</button><button id="tdel">Delete</button></div>
     </section>
@@ -130,7 +131,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <button id="fillsel" class="go" hidden>Add a photo / video to this slot</button>
       <div class="row"><button id="cover">☆ Set as cover</button><button id="endc">⚑ Set as end card</button></div>
       <div id="cardfx" hidden>
-        <div class="kv"><label for="cfx" id="cfxl">Motion</label><select id="cfx"><option value="none">None</option><option value="popin">Pop in</option><option value="zoomout">Zoom-out reveal</option><option value="zoomin">Slow push in</option><option value="slideup">Slide up</option><option value="slideleft">Slide in from the right</option><option value="spin">Spin in</option><option value="blurin">Blur to focus</option><option value="flash">Flash in</option><option value="shake">Shake in</option><option value="softshake">Soft shake (handheld)</option><option value="fadein">Fade in from black</option><option value="fadeblack">Fade to black at the end</option><option value="blurout">Blur out at the end</option><option value="pullaway">Pull away at the end</option></select></div>
+        <div class="kv"><label for="cfx" id="cfxl">Motion</label><select id="cfx"><option value="none">None</option><option value="popin">Pop in</option><option value="zoomout">Zoom-out reveal</option><option value="zoomin">Slow push in</option><option value="slideup">Slide up</option><option value="slideleft">Slide in from the right</option><option value="spin">Spin in</option><option value="blurin">Blur to focus</option><option value="flash">Flash in</option><option value="shake">Shake in</option><option value="softshake">Soft shake (handheld)</option><option value="elastic">Elastic pop</option><option value="bouncedrop">Bounce drop</option><option value="fadein">Fade in from black</option><option value="fadeblack">Fade to black at the end</option><option value="blurout">Blur out at the end</option><option value="pullaway">Pull away at the end</option></select></div>
         <div class="row"><button id="cfxplay">▶ Preview motion</button></div>
         <p class="hint" id="cfxhint">Special motion that only the cover and the end card get. It plays when the video plays and in the export.</p>
       </div>
@@ -138,6 +139,9 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div class="kv"><label for="cfit">Frame</label><select id="cfit"><option value="fill">Fill the frame (crop)</option><option value="fit">Fit whole picture, blurred sides</option></select></div>
       <div class="kv"><label for="cfil">Filter</label><select id="cfil"><option value="none">None</option><option value="punchy">Punchy</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="vintage">Vintage</option><option value="dreamy">Dreamy</option><option value="bw">Black &amp; white</option></select></div>
       <p class="hint">Drag the picture to reposition it; drag a round corner handle (or scroll) to zoom. The faded part is what gets cropped out.</p>
+      <div class="kv"><label for="ctr">Into next</label><select id="ctr"><option value="">Hard cut (no transition)</option></select></div>
+      <div class="kv"><label for="ctrd">Length</label><select id="ctrd"><option value="0.25">¼ beat</option><option value="0.5" selected>½ beat</option><option value="1">1 beat</option><option value="2">2 beats</option></select></div>
+      <div class="row"><button id="ctrall">Use on every cut</button><button id="ctrrand">Random on every cut</button><button id="ctrnone">Clear all</button></div>
       <div class="row"><button id="creset">Reset crop</button><button id="call">Use this filter on all</button></div>
       <div class="row"><button id="sm">− 1 beat</button><button id="sp">+ 1 beat</button><span id="seld" class="hint"></span></div>
       <div class="row"><button id="dup">Duplicate</button><button id="del">Delete</button></div>
@@ -206,6 +210,8 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .clip{height:72px;background:#3a2742 center/cover no-repeat;border:2px solid #0006}
 .txt{height:28px;background:#7fe0c3;color:#0f2a22;font-size:13px;font-weight:700;padding:4px 16px 0 8px;white-space:nowrap;text-overflow:ellipsis;border:2px solid transparent}
 .clip span{position:absolute;left:6px;bottom:4px;right:14px;font-size:12.5px;background:#000a;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txt.stk{background:#ffd66b;color:#2b2105}#txtbox.stkmode .tonly{display:none}
+.clip em{display:none;position:absolute;right:14px;top:3px;font-style:normal;font-size:10px;font-weight:700;background:var(--mint);color:#0f2a22;border-radius:3px;padding:0 4px}.clip.hastr em{display:block}
 .clip.sel,.txt.sel{border-color:var(--pink)}.clip.msel{border-color:var(--butter);border-width:3px}.clip.msel.sel{border-color:var(--pink)}.clip.sel{border-width:3px}
 .clip.cover{border:5px solid var(--mint);box-shadow:0 0 0 2px #7fe0c366}.clip.cover.sel{box-shadow:0 0 0 3px var(--pink)}
 .clip.endc{border:5px solid #b48cff;box-shadow:0 0 0 2px #b48cff66}.clip.endc.sel{box-shadow:0 0 0 3px var(--pink)}
@@ -304,20 +310,24 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 <div id="toast"></div>
 <input type="file" id="fm" accept="image/*,video/*" multiple hidden>
 <input type="file" id="ff" accept=".ttf,.otf,.woff,.woff2" hidden>
+<input type="file" id="fl" accept=".json,application/json" hidden>
 <input type="file" id="fs" accept="audio/*,video/*" hidden>
 
+<script src="lib/d3-ease.min.js"></script>
+<script src="lib/lottie_light_canvas.min.js"></script>
+<script src="lib/transitions.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
 const W=1080,H=1920;
-const FONTS={borsok:['400','Borsok,sans-serif'],u100:['100','Unique,sans-serif'],u200:['200','Unique,sans-serif'],u300:['300','Unique,sans-serif'],u400:['400','Unique,sans-serif'],u500:['500','Unique,sans-serif'],u600:['600','Unique,sans-serif'],u700:['700','Unique,sans-serif'],titan:['400','"Titan One",sans-serif'],sniglet:['800','Sniglet,sans-serif'],puff:['700','DynaPuff,sans-serif'],fredoka:['700','Fredoka,sans-serif'],sans:['700','"DM Sans",sans-serif'],anton:['400','Anton,Impact,sans-serif'],script:['400','Pacifico,cursive'],hand:['700','Caveat,cursive'],serif:['700','"Playfair Display",serif']};
+const FONTS={lilita:['400','"Lilita One",sans-serif'],luckiest:['400','"Luckiest Guy",sans-serif'],bangers:['400','Bangers,sans-serif'],bebas:['400','"Bebas Neue",sans-serif'],montserrat:['900','Montserrat,sans-serif'],poppins:['900','Poppins,sans-serif'],archivo:['400','"Archivo Black",sans-serif'],baloo:['800','"Baloo 2",sans-serif'],righteous:['400','Righteous,sans-serif'],marker:['400','"Permanent Marker",cursive'],borsok:['400','Borsok,sans-serif'],u100:['100','Unique,sans-serif'],u200:['200','Unique,sans-serif'],u300:['300','Unique,sans-serif'],u400:['400','Unique,sans-serif'],u500:['500','Unique,sans-serif'],u600:['600','Unique,sans-serif'],u700:['700','Unique,sans-serif'],titan:['400','"Titan One",sans-serif'],sniglet:['800','Sniglet,sans-serif'],puff:['700','DynaPuff,sans-serif'],fredoka:['700','Fredoka,sans-serif'],sans:['700','"DM Sans",sans-serif'],anton:['400','Anton,Impact,sans-serif'],script:['400','Pacifico,cursive'],hand:['700','Caveat,cursive'],serif:['700','"Playfair Display",serif']};
 const FILT={none:'none',punchy:'contrast(1.22) saturate(1.45)',warm:'sepia(.25) saturate(1.3) hue-rotate(-8deg)',cool:'saturate(1.1) hue-rotate(14deg) brightness(1.03)',vintage:'sepia(.45) contrast(.9) brightness(1.08) saturate(.8)',dreamy:'brightness(1.1) saturate(1.25) contrast(.92)',bw:'grayscale(1) contrast(1.12)'};
 const S={soft:false,audio:null,segs:[],asel:null,msel:new Set(),div:1,endc:null,noFx:false,bpm:120,period:.5,phase:0,downIdx:0,clips:[],texts:[],lmode:'clips',lcust:30,pps:70,t:0,playing:false,sel:null,tsel:null,every:2,pulse:true,kb:true,shake:false,flash:false,safe:true,exporting:false,drag:null,cover:null,projId:null,projName:'Untitled edit',created:0,fillTarget:null};
 let ctx,master,recDest,src=null,startAt=0,nid=1,hist=[],dl=null,idb=null,lastSig='',lastThumb=null,saving=false;
 const MEDIA=new Map(),savedMedia=new Set(),keepMedia=(id,m)=>{MEDIA.set(id,m);if(idb&&!savedMedia.has(id)){savedMedia.add(id);dbPut('media',{id,...m}).catch(()=>savedMedia.delete(id))}},newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const cv=$('#cv'),g=cv.getContext('2d',{willReadFrequently:!!window.bd}),tl=$('#tl'),inner=$('#inner'),grid=$('#grid'),gg=grid.getContext('2d'),vlane=$('#vlane'),alane=$('#alane'),xlane=$('#xlane');
+const cv=$('#cv');let g=cv.getContext('2d',{willReadFrequently:!!window.bd});const tl=$('#tl'),inner=$('#inner'),grid=$('#grid'),gg=grid.getContext('2d'),vlane=$('#vlane'),alane=$('#alane'),xlane=$('#xlane');
 const small=document.createElement('canvas');small.width=108;small.height=192;const sg=small.getContext('2d');
 
 if(window.bd){dl={save:async({filename,data})=>{const buf=data instanceof Blob?new Uint8Array(await data.arrayBuffer()):typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(data.buffer||data);const p=await window.bd.saveBuffer(filename,buf);if(!p)throw{code:'declined'};toast('Saved to '+p);return{status:'saved'}}}}
@@ -435,7 +445,7 @@ function addText(){
 }
 
 /* ---------- undo ---------- */
-const CK=['dur','px','py','z','fit','filter','type','el','url','thumb','name','mediaId','nat'];
+const CK=['tr','dur','px','py','z','fit','filter','type','el','url','thumb','name','mediaId','nat'];
 function snap(){hist.push({clips:S.clips.map(c=>({c,s:Object.fromEntries(CK.map(k=>[k,c[k]]))})),texts:S.texts.map(x=>({...x})),segs:S.segs.map(g=>({...g})),asel:S.asel,endc:S.endc&&{...S.endc},lmode:S.lmode,lcust:S.lcust,audio:S.audio,bpm:S.bpm,phase:S.phase,cover:S.cover&&{...S.cover}});if(hist.length>100)hist.shift()}
 function undo(){const h=hist.pop();if(!h)return toast('Nothing to undo');
   S.clips=h.clips.map(x=>Object.assign(x.c,x.s));S.texts=h.texts;S.segs=h.segs;S.asel=h.asel;TB=null;S.lmode=h.lmode;S.lcust=h.lcust;S.audio=h.audio;S.cover=h.cover;S.endc=h.endc;setGrid(h.bpm,h.phase);
@@ -528,6 +538,7 @@ function drawClip(c,t){
   if(S.flash&&S.clips[0]!==c){const d=t-c.start;if(d<.14){g.fillStyle=`rgba(255,255,255,${.85*(1-d/.14)})`;g.fillRect(0,0,W,H)}}
   return true
 }
+const D3=window.d3||{},elOut=p=>D3.easeElasticOut?D3.easeElasticOut.amplitude(1).period(.35)(p):1-(1-p)**3,bnOut=p=>D3.easeBounceOut?D3.easeBounceOut(p):1-(1-p)**3;
 const eOut=p=>1-(1-p)**3,eBack=p=>{const c1=1.70158,c3=c1+1;return 1+c3*(p-1)**3+c1*(p-1)**2};
 function cardFx(c){if(S.noFx||!(S.playing||S.exporting))return null;
   if(S.cover&&S.cover.id===c.id&&S.cover.fx&&S.cover.fx!=='none')return S.cover.fx;
@@ -544,6 +555,8 @@ function cardMotion(c,t){const m={s:1,x:0,y:0,r:0,blur:0,black:0,white:0},fx=car
     case'blurin':m.blur=(1-eOut(pin(.6)))*40;m.s=1.06-.06*eOut(pin(.6));break;
     case'flash':m.white=1-pin(.35);m.s=1.08-.08*eOut(pin(.35));break;
     case'shake':{const a=(1-pin(.5))*45;m.x=Math.sin(lt*95)*a;m.y=Math.cos(lt*73)*a;m.r=Math.sin(lt*60)*.03*(1-pin(.5));break}
+    case'elastic':m.s=.2+.8*elOut(pin(1));break;
+    case'bouncedrop':m.y=-(1-bnOut(pin(.9)))*H*.8;break;
     case'softshake':{const a=1+Math.min(1,lt/.3)*0;m.x=(Math.sin(lt*2.1)*.6+Math.sin(lt*3.7+1.3)*.4)*14*a;m.y=(Math.sin(lt*1.7+.7)*.6+Math.sin(lt*4.3+2.1)*.4)*12*a;m.r=(Math.sin(lt*1.3+.4)*.6+Math.sin(lt*2.9+1.7)*.4)*.012;m.s=1.035;break}
     case'fadein':m.black=1-eOut(pin(.6));break;
     case'fadeblack':m.black=pout(.7);break;
@@ -562,6 +575,29 @@ function applyLook(f){if(!f||f==='none')return;g.save();g.filter='none';
 function lum(hex){const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
 function wrapLines(text,maxW){const out=[];for(const para of String(text).split('\n')){const words=para.split(/ +/);let line='';
   for(const w of words){const tryL=line?line+' '+w:w;if(line&&g.measureText(tryL).width>maxW){out.push(line);line=w}else line=tryL}out.push(line)}return out}
+const LOT=new Map();
+function lottieFor(x){let L=LOT.get(x.id);if(L&&L.src===x.json)return L;if(!window.lottie)return null;
+  try{if(L&&L.box)L.box.remove();const data=JSON.parse(x.json),cw=data.w||512,ch=data.h||512,k=Math.min(1,720/Math.max(cw,ch));
+    // lottie-web only draws reliably into its own canvas, so it gets a hidden, off-screen box of the right size
+    const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;pointer-events:none;width:'+Math.round(cw*k)+'px;height:'+Math.round(ch*k)+'px';document.body.appendChild(box);
+    const anim=lottie.loadAnimation({container:box,renderer:'canvas',loop:false,autoplay:false,animationData:data,rendererSettings:{clearCanvas:true,dpr:1}});
+    const c=anim.renderer&&anim.renderer.canvasContext?anim.renderer.canvasContext.canvas:box.querySelector('canvas');
+    L={src:x.json,anim,c,box,fr:data.fr||30,ip:data.ip||0,op:data.op||((data.fr||30)*2)};LOT.set(x.id,L);return L}catch(e){console.warn('lottie',e);return null}}
+function drawSticker(x,t){const L=lottieFor(x);if(!L||!L.c||!L.c.width)return;
+  const live=S.playing||S.exporting,age=live?t-x.start:9,left=live?x.start+x.dur-t:9,len=Math.max(1,L.op-L.ip),el=Math.max(0,t-x.start)*L.fr;
+  const fr=x.loop===false?Math.min(L.op-1,L.ip+el):L.ip+(el%len);
+  try{L.anim.goToAndStop(fr,true)}catch(e){}
+  let a=1,sc=1,dx=0,dy=0,rot=0;
+  if(x.anim==='pop'&&age<.2){const p=age/.2;sc=.55+.45*(1+2.2*(p-1)**3+1.2*(p-1)**2)}
+  if(x.anim==='fade')a=Math.max(0,Math.min(1,age/.25,left/.25));
+  if(x.anim==='slide'&&age<.3){const p=1-(1-age/.3)**3;dy=(1-p)*200;a=p}
+  if(x.anim==='elastic'&&age<1)sc=.2+.8*elOut(age);
+  if(x.anim==='bouncedrop'&&age<.9)dy-=(1-bnOut(age/.9))*H*.5;
+  if(x.anim==='beat'&&S.audio){const d=t-lastBeat(t);if(d>=0&&d<.15)sc=1+.14*(1-d/.15)}
+  if(x.anim==='wiggle')rot=Math.sin(t*9)*.06;
+  if(x.anim==='softshake'&&live){dx=(Math.sin(t*2.3)*.6+Math.sin(t*4.1+1.1)*.4)*10;dy+=(Math.sin(t*1.9+.5)*.6+Math.sin(t*3.7+2.3)*.4)*8;rot=(Math.sin(t*1.5)*.6+Math.sin(t*3.1+.9)*.4)*.03}
+  const w=x.size*4,h=w*L.c.height/L.c.width;let cx=x.x*W,cy=x.y*H;cx=Math.min(Math.max(cx,w/2),W-w/2);cy=Math.min(Math.max(cy,h/2),H-h/2);
+  x.bb=[cx-w/2,cy-h/2,w,h];g.save();g.globalAlpha=a;g.translate(cx+dx,cy+dy);g.rotate(rot);g.scale(sc,sc);g.drawImage(L.c,-w/2,-h/2,w,h);g.restore()}
 function drawText(x,t){
   const[fw,ff]=FONTS[x.font]||FONTS.titan,maxW=W*.86;let fs=x.size,lines,ws;
   for(let i=0;i<12;i++){g.font=fw+' '+fs+'px '+ff;lines=wrapLines(x.text,maxW);ws=lines.map(l=>g.measureText(l).width);if(Math.max(...ws)<=maxW||fs<24)break;fs*=.9}
@@ -572,6 +608,8 @@ function drawText(x,t){
   if(x.anim==='slide'&&age<.3){const p=1-(1-age/.3)**3;dy=(1-p)*fs*1.2;a=p}
   if(x.anim==='beat'&&S.audio){const d=t-lastBeat(t);if(d>=0&&d<.15)sc=1+.14*(1-d/.15)}
   if(x.anim==='wiggle')rot=Math.sin(t*9)*.045;
+  if(x.anim==='elastic'&&age<1)sc=.2+.8*elOut(age);
+  if(x.anim==='bouncedrop'&&age<.9)dy-=(1-bnOut(age/.9))*H*.5;
   if(x.anim==='softshake'&&live){dx=(Math.sin(t*2.3)*.6+Math.sin(t*4.1+1.1)*.4)*fs*.06;dy+=(Math.sin(t*1.9+.5)*.6+Math.sin(t*3.7+2.3)*.4)*fs*.05;rot=(Math.sin(t*1.5)*.6+Math.sin(t*3.1+.9)*.4)*.02}
   if(x.anim==='type'){let n=Math.floor(age*22);lines=lines.map(l=>{const r=l.slice(0,Math.max(0,n));n-=l.length+1;return r})}
   const lh=fs*1.18,bw=Math.max(...ws),bh=lh*lines.length,pad=fs*.12+24;
@@ -596,11 +634,48 @@ function drawSafe(){
   for(const[x,y,w,h,l]of z){g.fillRect(x,y,w,h);g.strokeRect(x+1.5,y+1.5,w-3,h-3)}
   g.fillStyle='#fff';g.fillText('Covered by app UI (approx.)',24,H-400);g.restore()
 }
+/* ---------- transitions between clips (gl-transitions, MIT) ---------- */
+const FAVT=['WhipPan','WhipSpin','WhipTilt','CrossZoom','FlashFade','CameraShake','ImpactFrames','KickSnare','CorePunch','GlitchDisplace','GlitchMemories','GlitchBands','GlitchFlicker','StripDatamoshGlitch','VhsTracking','TvStatic','TvRoll','FilmBurn','LightStreaks','LightningFlash','SimpleZoom','ZoomInOut','DreamyZoom','TangentMotionBlur','DefocusBlur','CardSwipe','StretchSlide','EchoSlide','Fade','Dreamy','Swirl','Pixelize','CircleOpen','Ripple','Wind','Cube'];
+const TRMAP=new Map((window.GLT||[]).map(x=>[x.n,x]));
+const prettyT=n=>n.replace(/([a-z0-9])([A-Z])/g,'$1 $2');
+const glc=document.createElement('canvas');glc.width=W;glc.height=H;
+const offA=document.createElement('canvas'),offB=document.createElement('canvas');offA.width=offB.width=W;offA.height=offB.height=H;
+const gA=offA.getContext('2d'),gB=offB.getContext('2d');
+let gl=null,glProg={},glBuf=null,texA=null,texB=null,glBroken={};
+function glInit(){if(gl)return gl;gl=glc.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false,alpha:false});if(!gl)return null;
+  glBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,glBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const mk=()=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return x};
+  texA=mk();texB=mk();glc.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;glProg={}},{once:true});return gl}
+function glProgram(tr){if(glProg[tr.n])return glProg[tr.n];
+  const VS='attribute vec2 _p;varying vec2 _uv;void main(){gl_Position=vec4(_p,0.,1.);_uv=_p*.5+.5;}';
+  const FS='precision highp float;varying vec2 _uv;uniform sampler2D from,to;uniform float progress,ratio;\nvec4 getFromColor(vec2 uv){return texture2D(from,uv);}\nvec4 getToColor(vec2 uv){return texture2D(to,uv);}\n'+tr.g+'\nvoid main(){gl_FragColor=transition(_uv);}';
+  const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pr,0,'_p');gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));return glProg[tr.n]=pr}
+function glRun(tr,progress){const pr=glProgram(tr);gl.viewport(0,0,W,H);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,glBuf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,offA);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texB);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,offB);
+  const U=n=>gl.getUniformLocation(pr,n);gl.uniform1i(U('from'),0);gl.uniform1i(U('to'),1);gl.uniform1f(U('progress'),progress);gl.uniform1f(U('ratio'),W/H);
+  for(const[k,[ty,v]]of Object.entries(tr.p||{})){const l=U(k);if(!l||v==null)continue;const a=(Array.isArray(v)?v:[v]).map(Number);
+    if(ty==='float')gl.uniform1f(l,a[0]);else if(ty==='int'||ty==='bool')gl.uniform1i(l,a[0]);else if(ty==='vec2')gl.uniform2fv(l,a);else if(ty==='vec3')gl.uniform3fv(l,a);else if(ty==='vec4')gl.uniform4fv(l,a);
+    else if(ty==='ivec2')gl.uniform2iv(l,a);else if(ty==='ivec3')gl.uniform3iv(l,a);else if(ty==='ivec4')gl.uniform4iv(l,a)}
+  gl.drawArrays(gl.TRIANGLES,0,3)}
+function trLen(a,b){return Math.min((a.tr.b||.5)*S.period,a.dur*.9,b.dur*.9)}
+function trAt(t){if(!TRMAP.size)return null;layout();
+  for(let i=0;i<S.clips.length-1;i++){const a=S.clips[i];if(!a.tr||!a.tr.n)continue;const b=S.clips[i+1],def=TRMAP.get(a.tr.n);if(!def||glBroken[def.n])continue;
+    const d=trLen(a,b),cut=a.start+a.dur;if(t>=cut-d/2&&t<cut+d/2)return{a,b,def,p:(t-(cut-d/2))/d}}return null}
+function drawClipTo(ctx,c,t){const keep=g;g=ctx;let ok=false;try{ok=drawClip(c,Math.max(c.start,Math.min(t,c.start+c.dur-1e-3)))}finally{g=keep}return ok}
+function drawTransition(T,t){const hasGL=!!glInit();
+  if(!drawClipTo(gA,T.a,t)||!drawClipTo(gB,T.b,t))return false;
+  if(!hasGL){const p=Math.min(1,Math.max(0,T.p));g.globalAlpha=1;g.drawImage(offA,0,0);g.globalAlpha=p;g.drawImage(offB,0,0);g.globalAlpha=1;return true}
+  try{glRun(T.def,Math.min(1,Math.max(0,T.p)));g.drawImage(glc,0,0);return true}catch(e){glBroken[T.def.n]=1;console.warn('transition failed',T.def.n,e);return false}}
 function draw(){
-  const t=S.t,c=active(t);
-  if(!c){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!S.exporting){g.fillStyle='#b8a5bd';g.font='500 52px "DM Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(S.clips.length?'End of clips':'Drop photos & videos',W/2,H/2)}}
+  const t=S.t,c=active(t),T=c?trAt(t):null;
+  if(T&&drawTransition(T,t)){}
+  else if(!c){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!S.exporting){g.fillStyle='#b8a5bd';g.font='500 52px "DM Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(S.clips.length?'End of clips':'Drop photos & videos',W/2,H/2)}}
   else if(!drawClip(c,t))return;
-  for(const x of S.texts)if(t>=x.start&&t<x.start+x.dur)drawText(x,t);
+  for(const x of S.texts)if(t>=x.start&&t<x.start+x.dur){if(x.kind==='lottie')drawSticker(x,t);else drawText(x,t)}
   if(!S.exporting){
     if(S.safe)drawSafe();
     const sx=S.texts.find(x=>x.id===S.tsel);
@@ -628,15 +703,17 @@ function renderTL(){
   $('#vempty').style.display=S.clips.length?'none':'block';$('#xempty').style.display=S.texts.length?'none':'block';
   renderClips();
   xlane.querySelectorAll('.txt').forEach(e=>e.remove());
-  xlane.insertAdjacentHTML('beforeend',S.texts.map(x=>`<div class="txt${x.id===S.tsel?' sel':''}" data-id="${x.id}" style="left:${x.start*S.pps}px;width:${Math.max(14,x.dur*S.pps-2)}px">${esc(String(x.text).replace(/\n/g,' '))}<i></i></div>`).join(''));
+  xlane.insertAdjacentHTML('beforeend',S.texts.map(x=>`<div class="txt${x.kind==='lottie'?' stk':''}${x.id===S.tsel?' sel':''}" data-id="${x.id}" style="left:${x.start*S.pps}px;width:${Math.max(14,x.dur*S.pps-2)}px">${esc(x.kind==='lottie'?'✦ '+x.name:String(x.text).replace(/\n/g,' '))}<i></i></div>`).join(''));
   $('#endh').style.left=L*S.pps+'px';
   const sc=S.clips.find(c=>c.id===S.sel);$('#selbox').hidden=!sc;
   if(sc){const isC=S.cover&&S.cover.id===sc.id,isE=S.endc&&S.endc.id===sc.id;$('#cover').textContent=isC?'★ Cover (click to unset)':'☆ Set as cover';$('#cover').classList.toggle('go',!!isC);
     $('#endc').textContent=isE?'⚑ End card (click to unset)':'⚑ Set as end card';$('#endc').classList.toggle('go',!!isE);
     $('#cardfx').hidden=!(isC||isE);if(isC||isE){$('#cfxl').textContent=isC?'Cover motion':'End motion';$('#cfx').value=(isC?S.cover.fx:S.endc.fx)||'none'}$('#fillsel').hidden=sc.type!=='empty'}
-  if(sc){$('#selname').textContent=S.msel.size>1?S.msel.size+' clips selected (Ctrl+click to add or remove, Shift+click for a range)':sc.name;$('#seld').textContent=sc.dur.toFixed(2)+'s · '+(sc.dur/S.period).toFixed(1)+' beats';$('#cz').min=sc.fit==='fill'?1:.3;$('#cz').value=sc.z;$('#cfit').value=sc.fit;$('#cfil').value=sc.filter}
+  if(sc){$('#selname').textContent=S.msel.size>1?S.msel.size+' clips selected (Ctrl+click to add or remove, Shift+click for a range)':sc.name;$('#seld').textContent=sc.dur.toFixed(2)+'s · '+(sc.dur/S.period).toFixed(1)+' beats';$('#ctr').value=sc.tr&&sc.tr.n||'';if(sc.tr)$('#ctrd').value=String(sc.tr.b||.5);$('#cz').min=sc.fit==='fill'?1:.3;$('#cz').value=sc.z;$('#cfit').value=sc.fit;$('#cfil').value=sc.filter}
   const st=S.texts.find(x=>x.id===S.tsel);$('#txtbox').hidden=!st;
-  if(st){if(document.activeElement!==$('#ttext'))$('#ttext').value=st.text;$('#tfont').value=st.font;$('#tstyle').value=st.style;$('#tsize').value=st.size;$('#tcolor').value=st.color;$('#tanim').value=st.anim}
+  $('#txtbox').classList.toggle('stkmode',!!(st&&st.kind==='lottie'));$('#txth').textContent=st&&st.kind==='lottie'?'Selected sticker':'Selected text';
+  if(st&&st.kind==='lottie'){$('#tsize').value=st.size;$('#tanim').value=st.anim}
+  else if(st){if(document.activeElement!==$('#ttext'))$('#ttext').value=st.text;$('#tfont').value=st.font;$('#tstyle').value=st.style;$('#tsize').value=st.size;$('#tcolor').value=st.color;$('#tanim').value=st.anim}
   {const g=selSeg();for(const id of['adel','aprev','anext'])$('#'+id).disabled=!g;$('#asplit').disabled=!S.audio;$('#areset').disabled=!S.audio;
   $('#sstart').textContent=!S.audio?'Add a sound, then click it to select it. Drag its ends to shorten it; drag the middle to pick which part plays.':g?'Selected piece: '+fmt(g.dur)+' long, from '+fmt(g.src)+' in the song. Drag its ends to trim, the middle to slide. Sound total: '+fmt(audioLen())+'.':'Sound: '+fmt(audioLen())+(S.segs.length>1?' in '+S.segs.length+' pieces':'')+'. Click a piece to select it. Put the playhead where you want a cut and press Split (or S).'}
   drawGrid();placePH()
@@ -647,7 +724,8 @@ function renderClips(){
   for(const c of S.clips){let el=clipEls.get(c.id);
     if(!el){el=document.createElement('div');el.dataset.id=c.id;el.innerHTML='<span></span><i></i>';vlane.appendChild(el);clipEls.set(c.id,el)}
     seen.add(c.id);const dragging=S.drag&&S.drag.id===c.id&&S.drag.moved;
-    const cls='clip'+(c.id===S.sel?' sel':'')+(S.msel.has(c.id)?' msel':'')+(c.type==='video'?' vid':'')+(dragging?' drag':'')+(S.cover&&S.cover.id===c.id?' cover':'')+(S.endc&&S.endc.id===c.id?' endc':'')+(c.type==='empty'?' empty':'');
+    if(!el.querySelector('em')){const m=document.createElement('em');m.textContent='⇄';el.appendChild(m)}
+    const cls='clip'+(c.tr&&c.tr.n?' hastr':'')+(c.id===S.sel?' sel':'')+(S.msel.has(c.id)?' msel':'')+(c.type==='video'?' vid':'')+(dragging?' drag':'')+(S.cover&&S.cover.id===c.id?' cover':'')+(S.endc&&S.endc.id===c.id?' endc':'')+(c.type==='empty'?' empty':'');
     if(el.className!==cls)el.className=cls;
     el.style.left=c.start*S.pps+'px';el.style.width=Math.max(6,c.dur*S.pps-2)+'px';el.style.transform=dragging?'translateX('+S.drag.dx+'px)':'';
     const bg=c.thumb?'url("'+c.thumb+'")':'';if(el._bg!==bg){el.style.backgroundImage=bg;el._bg=bg}
@@ -804,6 +882,8 @@ async function startExport(){
   if(window.bd){await exportFF();return}
   if(window.VideoEncoder&&window.VideoFrame){let r=false;try{r=await exportWC()}catch(e){console.error(e);r=false;S.exporting=false;$('#mexp').classList.remove('on')}if(r)return}
   startExportMR()}
+async function seekTrPair(t,c){const T=trAt(t);if(!T)return;for(const x of[T.a,T.b]){if(x===c||x.type!=='video')continue;const tt=Math.max(x.start,Math.min(t,x.start+x.dur-1e-3)),loc=(tt-x.start)%x.nat,v=x.el;
+  if(Math.abs(v.currentTime-loc)>.002||v.readyState<2){v.currentTime=loc;await new Promise(r=>{v.addEventListener('seeked',()=>r(),{once:true});setTimeout(r,2500)})}}}
 async function renderMix(L){
   const oac=new OfflineAudioContext(2,Math.ceil(L*48000),48000),gn=oac.createGain();gn.connect(oac.destination);
   gn.gain.setValueAtTime(1,Math.max(0,L-.06));gn.gain.linearRampToValueAtTime(0,L);schedule(oac,gn,0,0,null);return oac.startRendering()}
@@ -824,6 +904,7 @@ async function exportFF(){
       if(wcCancel)break;
       const t=i/fps;S.t=t;const c=active(t);
       if(c&&c.type==='video'){const loc=(t-c.start)%c.nat,v=c.el;if(Math.abs(v.currentTime-loc)>.002||v.readyState<2){v.currentTime=loc;await new Promise(r=>{const done=()=>r();v.addEventListener('seeked',done,{once:true});setTimeout(done,2500)})}}
+      await seekTrPair(t,c);
       draw();await window.bd.exportFrame(id,g.getImageData(0,0,W,H).data);
       if(i%3===0)$('#prog div').style.width=(i/N*100).toFixed(1)+'%'}
     if(wcCancel){await window.bd.exportCancel(id);return true}
@@ -859,6 +940,7 @@ async function exportWC(){
     if(wcCancel||err)break;
     const t=i/fps;S.t=t;const c=active(t);
     if(c&&c.type==='video'){const loc=(t-c.start)%c.nat,v=c.el;if(Math.abs(v.currentTime-loc)>.002||v.readyState<2){v.currentTime=loc;await new Promise(r=>{const done=()=>r();v.addEventListener('seeked',done,{once:true});setTimeout(done,2500)})}}
+      await seekTrPair(t,c);
     draw();
     const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});venc.encode(vf,{keyFrame:i%(fps*2)===0});vf.close();
     while(venc.encodeQueueSize>8)await sleep(4);
@@ -919,6 +1001,16 @@ $('#lcust').onchange=e=>{snap();S.lmode='custom';$('#lmode').value='custom';S.lc
 for(const k of['pulse','kb','shake','soft','flash','safe'])$('#'+k).onchange=e=>{S[k]=e.target.checked;draw()};
 $('#zoom').oninput=e=>{const mid=(tl.scrollLeft+tl.clientWidth/2)/S.pps;S.pps=+e.target.value;renderTL();tl.scrollLeft=mid*S.pps-tl.clientWidth/2};
 tl.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const z=$('#zoom');z.value=Math.min(320,Math.max(15,S.pps*(e.deltaY<0?1.15:.87)));z.oninput({target:z})}},{passive:false});
+{const sel=$('#ctr'),favs=FAVT.filter(n=>TRMAP.has(n));
+  const og=document.createElement('optgroup');og.label='Popular for Reels';for(const n of favs){const o=document.createElement('option');o.value=n;o.textContent=prettyT(n);og.appendChild(o)}sel.appendChild(og);
+  const og2=document.createElement('optgroup');og2.label='All '+TRMAP.size+' transitions';for(const n of[...TRMAP.keys()].sort()){const o=document.createElement('option');o.value=n;o.textContent=prettyT(n);og2.appendChild(o)}sel.appendChild(og2)}
+function previewCut(c){if(!c||!c.tr)return;layout();const i=S.clips.indexOf(c);if(i<0||i>=S.clips.length-1)return;const d=trLen(c,S.clips[i+1]),cut=c.start+c.dur;pause();S.t=Math.max(0,cut-d/2-.5);play();clearTimeout(previewCut.h);previewCut.h=setTimeout(()=>{if(S.playing)pause()},(d+1)*1000)}
+$('#ctr').addEventListener('pointerdown',()=>snap());
+$('#ctr').onchange=e=>{const c=selC();if(!c)return;const v=e.target.value;c.tr=v?{n:v,b:+$('#ctrd').value}:null;renderTL();if(v){if(c===S.clips[S.clips.length-1])toast('That is the last clip, so there is nothing to transition into');else previewCut(c)}};
+$('#ctrd').onchange=e=>{const c=selC();if(!c||!c.tr)return;snap();c.tr={...c.tr,b:+e.target.value};renderTL();previewCut(c)};
+$('#ctrall').onclick=()=>{const v=$('#ctr').value;if(!v)return toast('Pick a transition first');snap();S.clips.slice(0,-1).forEach(x=>x.tr={n:v,b:+$('#ctrd').value});renderTL();toast(prettyT(v)+' on every cut')};
+$('#ctrrand').onclick=()=>{const favs=FAVT.filter(n=>TRMAP.has(n));if(!favs.length)return;snap();S.clips.slice(0,-1).forEach(x=>x.tr={n:favs[Math.floor(Math.random()*favs.length)],b:+$('#ctrd').value});renderTL();toast('Random transitions on every cut. Press again for a new mix.')};
+$('#ctrnone').onclick=()=>{snap();S.clips.forEach(x=>x.tr=null);renderTL();toast('All transitions removed')};
 const selC=()=>S.clips.find(c=>c.id===S.sel),selX=()=>S.texts.find(x=>x.id===S.tsel);
 $('#sm').onclick=()=>{const c=selC();if(!c)return;snap();c.dur=Math.max(S.period,c.dur-S.period);renderTL()};
 $('#sp').onclick=()=>{const c=selC();if(!c)return;snap();c.dur+=S.period;renderTL()};
@@ -958,6 +1050,13 @@ $('#cfx').onchange=e=>{const c=selC();if(!c)return;if(S.cover&&S.cover.id===c.id
 let fxStop=0;$('#cfxplay').onclick=()=>{const c=selC();if(!c)return;clearTimeout(fxStop);pause();S.t=c.start;play();fxStop=setTimeout(()=>{if(S.playing){pause();seek(c.start+.001)}},Math.max(600,c.dur*1000))};
 $('#fillsel').onclick=()=>{S.fillTarget=S.sel;$('#fm').click()};
 $('#tdel').onclick=()=>{const x=selX();if(!x)return;snap();S.texts=S.texts.filter(q=>q!==x);S.tsel=null;renderTL();draw()};
+$('#adds2').onclick=()=>$('#fl').click();
+$('#fl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const txt=await f.text(),data=JSON.parse(txt);if(!data.layers||!data.fr)throw 0;snap();
+    const dur=Math.max(.5,((data.op||60)-(data.ip||0))/(data.fr||30));
+    const x={id:nid++,kind:'lottie',name:f.name.replace(/\.json$/i,''),json:txt,start:S.t,dur:Math.max(dur,S.period*4),x:.5,y:.45,size:120,anim:'pop',loop:true};
+    S.texts.push(x);S.tsel=x.id;S.sel=null;renderTL();dirty=true;toast('Sticker added. Drag it on the preview; resize it with Size.')}
+  catch(err){toast("That doesn't look like a Lottie JSON file. On LottieFiles, download it as 'Lottie JSON'.")}};
 $('#tdup').onclick=()=>{const x=selX();if(!x)return;snap();const n={...x,id:nid++,start:x.start+x.dur};S.texts.push(n);S.tsel=n.id;renderTL();draw()};
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
   if(e.code==='Space'){e.preventDefault();S.playing?pause():play()}
@@ -977,7 +1076,7 @@ function idbTx(store,mode,fn){return new Promise((ok,no)=>{try{const t=idb.trans
 const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'readonly',o=>o.get(id)),dbAll=st=>idbTx(st,'readonly',o=>o.getAll()),dbKeys=st=>idbTx(st,'readonly',o=>o.getAllKeys()),dbDel=(st,id)=>idbTx(st,'readwrite',o=>o.delete(id));
 function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,soft:S.soft,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
   audio:S.audio?{mediaId:S.audio.mediaId,name:S.audio.name,segs:S.segs.map(g=>({src:g.src,dur:g.dur}))}:null,
-  clips:S.clips.map(c=>({type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
+  clips:S.clips.map(c=>({tr:c.tr||null,type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
   texts:S.texts.map(({bb,...x})=>x),cover:S.cover?{idx:S.clips.findIndex(c=>c.id===S.cover.id),off:S.cover.off,fx:S.cover.fx||'none'}:null,endc:S.endc?{idx:S.clips.findIndex(c=>c.id===S.endc.id),fx:S.endc.fx||'none'}:null}}
 function coverTime(){layout();const c=S.cover&&S.clips.find(x=>x.id===S.cover.id);if(c)return c.start+Math.min(S.cover.off,Math.max(0,c.dur-.02));const f=S.clips.find(x=>x.type!=='empty');return f?f.start+Math.min(.3,f.dur/2):0}
 async function renderAt(t){const keep=S.t;layout();S.t=t;const c=active(t);let vt=null;
@@ -1023,7 +1122,7 @@ async function openProject(p,asTemplate){
   const loaded=await Promise.all(d.clips.map(async cd=>{let c=null;
     if(!asTemplate&&cd.type!=='empty'&&cd.mediaId){const m=await dbGet('media',cd.mediaId).catch(()=>null);if(m){try{c=await makeClip(m.blob,cd.name,m.id);savedMedia.add(m.id)}catch(e){}}}
     if(!c)c=emptySlot(cd.dur);
-    Object.assign(c,{dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
+    Object.assign(c,{tr:cd.tr||null,dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
   S.clips.push(...loaded);
   S.texts=(d.texts||[]).map(x=>({...x,id:nid++}));
   if(d.cover&&d.cover.idx>=0&&S.clips[d.cover.idx])S.cover={id:S.clips[d.cover.idx].id,off:d.cover.off,fx:d.cover.fx||'none'};
@@ -1058,7 +1157,7 @@ $('#pname').oninput=e=>{S.projName=e.target.value.trim()||'Untitled edit'};
 $('#tmpl').onclick=()=>{if(!idb)return toast("Saving isn't available here");$('#tname').value=S.projName+' template';$('#mtpl').classList.add('on');setTimeout(()=>$('#tname').select(),30)};
 $('#tcancel').onclick=()=>$('#mtpl').classList.remove('on');
 $('#tsave').onclick=async()=>{const name=$('#tname').value.trim()||'Template',d=serialize();
-  d.clips=d.clips.map(c=>({type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));
+  d.clips=d.clips.map(c=>({tr:c.tr||null,type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));
   try{await saveMedia([d.audio&&d.audio.mediaId]);await dbPut('templates',{id:newId(),name,updated:Date.now(),slots:d.clips.length,len:tlLen(),data:d});$('#mtpl').classList.remove('on');toast('Template saved. Find it on the home screen.')}
   catch(e){toast("Couldn't save the template")}};
 $('#tname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tsave').click()});
