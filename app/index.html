@@ -450,7 +450,7 @@ function autoSync(){
   let kd=k0;if(S.audio)for(let i=0;i<4;i++)if(isDown(k0+i)){kd=k0+i;break}
   let e=S.every;
   if(e===-1){if(!S.audio){hist.pop();return toast('Hits needs a sound. Add one first.')}
-    const H=hitTimes().filter(t=>t>.1);if(!H.length){hist.pop();return toast('No clear hits found in this sound. Try ½ beats instead.')}
+    const minLen=Math.max(.25,S.period/2),H=[];for(const t of hitTimes()){if(t-(H.length?H[H.length-1]:0)>=minLen)H.push(t)}if(!H.length){hist.pop();return toast('No clear hits found in this sound. Try ½ beats instead.')}
     let prev=0;S.clips.forEach((c,i)=>{const end=i<H.length?H[i]:prev+S.period;c.dur=Math.max(.05,end-prev);prev=end});
     if(S.audio){S.lmode='clips';$('#lmode').value=S.lmode}
     renderTL();draw();return toast('Synced '+n+' clips to the hits in the sound'+(n>H.length?' (more clips than hits: the extras get a beat each)':''))}
@@ -980,25 +980,29 @@ function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,
   clips:S.clips.map(c=>({type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
   texts:S.texts.map(({bb,...x})=>x),cover:S.cover?{idx:S.clips.findIndex(c=>c.id===S.cover.id),off:S.cover.off,fx:S.cover.fx||'none'}:null,endc:S.endc?{idx:S.clips.findIndex(c=>c.id===S.endc.id),fx:S.endc.fx||'none'}:null}}
 function coverTime(){layout();const c=S.cover&&S.clips.find(x=>x.id===S.cover.id);if(c)return c.start+Math.min(S.cover.off,Math.max(0,c.dur-.02));const f=S.clips.find(x=>x.type!=='empty');return f?f.start+Math.min(.3,f.dur/2):0}
-async function renderAt(t){const keep=S.t;S.t=t;syncVideos(true);const c=active(t);
-  if(c&&c.type==='video'&&c.el.seeking)await new Promise(r=>{c.el.addEventListener('seeked',r,{once:true});setTimeout(r,1500)});
-  S.exporting=true;S.noFx=true;draw();S.noFx=false;S.exporting=false;return keep}
-async function makeThumb(){const keep=await renderAt(coverTime()),t=document.createElement('canvas');t.width=216;t.height=384;t.getContext('2d').drawImage(cv,0,0,216,384);const u=t.toDataURL('image/jpeg',.8);S.t=keep;syncVideos(true);draw();return u}
-async function coverBlob(){const keep=await renderAt(coverTime()),b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));S.t=keep;syncVideos(true);draw();return b}
+async function renderAt(t){const keep=S.t;layout();S.t=t;const c=active(t);let vt=null;
+  if(c&&c.type==='video'){const v=c.el,loc=(t-c.start)%c.nat;vt=[v,v.currentTime];if(Math.abs(v.currentTime-loc)>.04){v.currentTime=loc;await new Promise(r=>{v.addEventListener('seeked',r,{once:true});setTimeout(r,1500)})}}
+  S.exporting=true;S.noFx=true;draw();S.noFx=false;S.exporting=false;renderAt.vt=vt;return keep}
+function afterRender(keep){S.t=keep;const vt=renderAt.vt;if(vt&&Math.abs(vt[0].currentTime-vt[1])>.04)vt[0].currentTime=vt[1];dirty=true}
+async function makeThumb(){const keep=await renderAt(coverTime()),t=document.createElement('canvas');t.width=216;t.height=384;t.getContext('2d').drawImage(cv,0,0,216,384);const u=t.toDataURL('image/jpeg',.8);afterRender(keep);return u}
+async function coverBlob(){const keep=await renderAt(coverTime()),b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));afterRender(keep);return b}
 async function saveMedia(ids){for(const id of ids)if(id&&!savedMedia.has(id)&&MEDIA.has(id)){await dbPut('media',{id,...MEDIA.get(id)});savedMedia.add(id)}}
-let savingP=null,lastThumbAt=0;
+let savingP=null,lastThumbAt=0,lastTsig='';
 async function doSave(force,quick){
   if(!idb||!S.projId||S.exporting||S.loading)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
-  const data=serialize(),sig=JSON.stringify(data)+'|'+S.projName;if(!force&&sig===lastSig)return;
+  // capture WHICH edit this is together with its contents, so a switch mid-save can never mix two edits
+  const pid=S.projId,pname=S.projName,pcreated=S.created||Date.now(),plen=tlLen(),data=serialize(),sig=JSON.stringify(data)+'|'+pname;if(!force&&sig===lastSig)return;
+  const tsig=JSON.stringify([data.cover,data.clips.map(c=>[c.mediaId,c.dur,c.px,c.py,c.z,c.fit,c.filter]),data.texts]);
   try{await saveMedia([data.audio&&data.audio.mediaId,...data.clips.map(c=>c.mediaId)]);
-    if(!quick&&!S.playing&&(force||!lastThumb||Date.now()-lastThumbAt>4000)){lastThumb=await makeThumb();lastThumbAt=Date.now()}
-    await dbPut('projects',{id:S.projId,name:S.projName,created:S.created||Date.now(),updated:Date.now(),len:tlLen(),thumb:lastThumb,data});
-    lastSig=sig;$('#saved').textContent='Saved';
+    if(S.projId!==pid||S.loading)return;
+    if(!quick&&!S.playing&&(!lastThumb||tsig!==lastTsig)){const th=await makeThumb();if(S.projId!==pid||S.loading)return;lastThumb=th;lastTsig=tsig}
+    await dbPut('projects',{id:pid,name:pname,created:pcreated,updated:Date.now(),len:plen,thumb:lastThumb,data});
+    if(S.projId===pid){lastSig=sig;$('#saved').textContent='Saved'}
     if(!doSave.asked){doSave.asked=1;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
   }catch(e){$('#saved').textContent='Not saved'}}
 async function saveNow(force,quick){while(savingP)await savingP;savingP=doSave(force,quick);try{await savingP}finally{savingP=null}}
 setInterval(()=>saveNow(false),900);
-function quickSave(){try{if(!idb||!S.projId||S.exporting||S.loading)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
+function quickSave(){try{if(!idb||!S.projId||S.exporting||S.loading||savingP)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
   const data=serialize(),sig=JSON.stringify(data)+'|'+S.projName;if(sig===lastSig)return;
   idb.transaction('projects','readwrite').objectStore('projects').put({id:S.projId,name:S.projName,created:S.created||Date.now(),updated:Date.now(),len:tlLen(),thumb:lastThumb,data});lastSig=sig}catch(e){}}
 addEventListener('pagehide',quickSave);addEventListener('beforeunload',quickSave);
@@ -1007,18 +1011,20 @@ function syncUI(){for(const k of['pulse','kb','shake','soft','flash'])$('#'+k).c
 function resetEditor(){pause();Object.assign(S,{clips:[],texts:[],audio:null,cover:null,endc:null,sel:null,tsel:null,t:0,segs:[],asel:null,div:1,lmode:'clips',lcust:30,every:2,pulse:true,kb:true,shake:false,soft:false,flash:false});
   S.msel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);$('#saved').textContent='';$('#mdone').classList.remove('on');
   $('#sname').textContent='No sound yet. Drop your saved Instagram audio or reel (mp3, m4a, wav or mp4) onto the purple lane.';$('#sname').classList.add('hint')}
-function newProject(){resetEditor();S.projId=newId();S.projName='Untitled edit';S.created=Date.now();syncUI();showHome(false);renderTL();draw()}
+async function newProject(){while(savingP)await savingP;await saveNow(false);resetEditor();S.projId=newId();S.projName='Untitled edit';S.created=Date.now();syncUI();showHome(false);renderTL();draw()}
 async function openProject(p,asTemplate){
-  resetEditor();S.loading=true;const d=p.data;
+  while(savingP)await savingP;
+  resetEditor();S.loading=true;dirty=true;draw();const d=p.data;
   S.projId=asTemplate?newId():p.id;S.projName=asTemplate?p.name+' edit':p.name;S.created=asTemplate?Date.now():(p.created||p.updated);
   Object.assign(S,{soft:!!d.soft,div:d.div||1,lmode:d.lmode,lcust:d.lcust,every:d.every,pulse:d.pulse,kb:d.kb,shake:!!d.shake,flash:!!d.flash});syncUI();setGrid(d.bpm,d.phase);
   showHome(false);toast('Opening…');
   if(d.audio){const m=await dbGet('media',d.audio.mediaId).catch(()=>null);if(m){savedMedia.add(m.id);await loadAudio(m.blob,{name:d.audio.name,mediaId:m.id,bpm:d.bpm,phase:d.phase,songStart:d.songStart||0,segs:d.audio.segs,quiet:true})}else toast('The sound for this edit is missing')}
   S.lmode=d.lmode;$('#lmode').value=S.lmode;
-  for(const cd of d.clips){let c=null;
+  const loaded=await Promise.all(d.clips.map(async cd=>{let c=null;
     if(!asTemplate&&cd.type!=='empty'&&cd.mediaId){const m=await dbGet('media',cd.mediaId).catch(()=>null);if(m){try{c=await makeClip(m.blob,cd.name,m.id);savedMedia.add(m.id)}catch(e){}}}
     if(!c)c=emptySlot(cd.dur);
-    Object.assign(c,{dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});S.clips.push(c)}
+    Object.assign(c,{dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
+  S.clips.push(...loaded);
   S.texts=(d.texts||[]).map(x=>({...x,id:nid++}));
   if(d.cover&&d.cover.idx>=0&&S.clips[d.cover.idx])S.cover={id:S.clips[d.cover.idx].id,off:d.cover.off,fx:d.cover.fx||'none'};
   if(d.endc&&d.endc.idx>=0&&S.clips[d.endc.idx])S.endc={id:S.clips[d.endc.idx].id,fx:d.endc.fx||'none'};
