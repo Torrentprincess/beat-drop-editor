@@ -85,6 +85,58 @@ ipcMain.handle('export-cancel', (_e, id) => {
   setTimeout(() => fs.rmSync(j.dir, { recursive: true, force: true }), 800);
 });
 
+// ---------- video import: turn phone .mov / HEVC / HDR / huge videos into a clean, edit-friendly MP4 ----------
+function ffInfo(file) {
+  return new Promise(res => { const p = spawn(ffmpegPath, ['-hide_banner', '-i', file], { windowsHide: true }); let e = ''; p.stderr.on('data', d => e += d); p.on('close', () => res(e)); p.on('error', () => res('')); });
+}
+function needsConvert(info, file) {
+  const v = (info.match(/Stream #[^\n]*Video: ([^\n]*)/) || [])[1] || '';
+  if (!v) return { convert: false };
+  const codec = (v.match(/^(\w+)/) || [])[1] || '';
+  const hdr = /smpte2084|arib-std-b67|bt2020/.test(v);
+  const pix = (v.match(/(yuvj?4\d\dp\w*|p010\w*|rgb\w+|gbr\w+)/) || [])[1] || '';
+  const wh = v.match(/, (\d{2,5})x(\d{2,5})/), big = wh ? Math.max(+wh[1], +wh[2]) > 1920 : false;
+  const fps = +((v.match(/([\d.]+) fps/) || [])[1] || 30);
+  const rotated = /rotation of|rotate\s*:/i.test(info);
+  const ext = path.extname(file).toLowerCase();
+  const dur = (() => { const m = info.match(/Duration: (\d+):(\d+):([\d.]+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0; })();
+  const reasons = [];
+  if (codec !== 'h264') reasons.push(codec || 'unknown codec');
+  if (hdr) reasons.push('HDR');
+  if (pix && !/^yuvj?420p$/.test(pix)) reasons.push(pix);
+  if (big) reasons.push('bigger than 1080p');
+  if (fps > 61) reasons.push(Math.round(fps) + ' fps');
+  if (rotated) reasons.push('rotated');
+  if (['.mov', '.mkv', '.avi', '.m4v', '.hevc', '.3gp'].includes(ext)) reasons.push(ext);
+  return { convert: reasons.length > 0, hdr, dur, reasons };
+}
+async function convertVideo(e, file) {
+  const info = await ffInfo(file), n = needsConvert(info, file);
+  if (!n.convert) return { converted: false };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdrop-vid-')), out = path.join(dir, 'clip.mp4');
+  // HDR (iPhone Dolby Vision / HLG / PQ) gets tone-mapped to normal colours instead of coming out washed out
+  const tone = n.hdr ? 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,' : '';
+  const vf = tone + "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p";
+  const args = ['-y', '-hide_banner', '-i', file, '-map', '0:v:0', '-map', '0:a:0?', '-vf', vf, '-fpsmax', '60',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-g', '15', '-pix_fmt', 'yuv420p',
+    '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-map_metadata', '-1', out];
+  const ok = await new Promise(res => {
+    const p = spawn(ffmpegPath, args, { windowsHide: true }); let err = '';
+    p.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-20000);
+      const m = String(d).match(/time=(\d+):(\d+):([\d.]+)/); if (m && n.dur) { const t = +m[1] * 3600 + +m[2] * 60 + +m[3]; e.sender.send('convert-progress', { file: path.basename(file), percent: Math.min(99, Math.round(t / n.dur * 100)) }); } });
+    p.on('close', code => res(code === 0 ? true : err.slice(-300))); p.on('error', er => res(String(er)));
+  });
+  if (ok !== true) { fs.rmSync(dir, { recursive: true, force: true }); throw new Error('Could not convert this video: ' + ok); }
+  const data = fs.readFileSync(out); fs.rmSync(dir, { recursive: true, force: true });
+  return { converted: true, data, reasons: n.reasons };
+}
+ipcMain.handle('video-prep', (e, file) => convertVideo(e, file));
+ipcMain.handle('video-prep-bytes', async (e, name, buf) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdrop-in-')), f = path.join(dir, path.basename(name || 'clip.mov'));
+  fs.writeFileSync(f, Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength));
+  try { return await convertVideo(e, f); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 // ---------- saving files with the normal Windows save dialog ----------
 ipcMain.handle('save-buffer', async (e, name, buf) => {
   const ext = (path.extname(name).slice(1) || 'bin').toLowerCase();

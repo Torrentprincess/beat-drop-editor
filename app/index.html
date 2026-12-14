@@ -449,6 +449,17 @@ function vidThumb(v){return new Promise(res=>{const c=document.createElement('ca
   v.addEventListener('seeked',go,{once:true});v.currentTime=Math.min(.3,v.duration/2)})}
 function mkVideo(url){const v=document.createElement('video');v.addEventListener('seeked',()=>dirty=true);v.addEventListener('loadeddata',()=>dirty=true);v.src=url;v.muted=true;v.playsInline=true;v.preload='auto';return v}
 const look=()=>({px:0,py:0,z:1,fit:'fill',filter:'none'});
+const VIDEXT=/\.(mov|mp4|m4v|mkv|avi|webm|3gp|hevc)$/i;
+const isVid=f=>/^video\//.test(f.type)||VIDEXT.test(f.name||'');
+// phone .mov / HEVC / HDR / 4K videos get converted once on import into a clean MP4 (desktop app only)
+async function prepVideo(f){if(!window.bd||!window.bd.videoPrep||!isVid(f))return f;
+  try{let p='';try{p=window.bd.pathFor(f)}catch(e){}
+    toast('Checking '+f.name+'…');
+    const r=p?await window.bd.videoPrep(p):await window.bd.videoPrepBytes(f.name,new Uint8Array(await f.arrayBuffer()));
+    if(!r||!r.converted)return f;toast('Converted '+f.name+' ('+r.reasons.join(', ')+')');
+    return new File([r.data],f.name.replace(/\.\w+$/,'')+'.mp4',{type:'video/mp4'})}
+  catch(e){toast(String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'').slice(0,160));return f}}
+if(window.bd&&window.bd.onConvert)window.bd.onConvert(v=>toast('Converting '+v.file+'… '+v.percent+'%'));
 async function makeClip(blob,name,mediaId){const url=URL.createObjectURL(blob),mid=mediaId||newId();keepMedia(mid,{blob,name,type:blob.type});
   if(blob.type.startsWith('image/')){const el=await loadPhoto(blob,mid);return{id:nid++,type:'image',el:el.el,url,thumb:el.thumb,name,mediaId:mid,dur:S.period*(S.every||2),nat:Infinity,...look()}}
   const v=mkVideo(url);await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});const dv=await getDerived(mid);let thumb=dv&&dv.thumb;if(!thumb){thumb=await vidThumb(v);putDerived(mid,{thumb})}let d=v.duration;if(S.audio)d=Math.max(S.period,Math.round(d/S.period)*S.period);
@@ -476,8 +487,8 @@ async function addMedia(files,startId){
   if(startId!=null){const i=S.clips.findIndex(c=>c.id===startId);if(i>=0)empties=S.clips.slice(i).filter(c=>c.type==='empty')}
   for(const f of files){
     if(f.type.startsWith('audio/')){await loadAudio(f);continue}
-    if(!f.type.startsWith('image/')&&!f.type.startsWith('video/'))continue;
-    try{const c=await makeClip(f,f.name),slot=empties.shift();if(slot){fillSlot(slot,c);S.sel=slot.id}else{const ei=S.endc?S.clips.findIndex(x=>x.id===S.endc.id):-1;if(ei>=0)S.clips.splice(ei,0,c);else S.clips.push(c)}added++}
+    if(!f.type.startsWith('image/')&&!isVid(f))continue;
+    try{const vf=isVid(f)?await prepVideo(f):f;const c=await makeClip(vf,f.name),slot=empties.shift();if(slot){fillSlot(slot,c);S.sel=slot.id}else{const ei=S.endc?S.clips.findIndex(x=>x.id===S.endc.id):-1;if(ei>=0)S.clips.splice(ei,0,c);else S.clips.push(c)}added++}
     catch(e){toast("Couldn't open "+f.name+(/heic|heif/i.test(f.name)?' (HEIC photos need converting to JPG first)':''))}}
   if(added){renderTL();draw()}
 }
@@ -1087,7 +1098,7 @@ function setMotion(){const T=targets();if(!T.length)return;snap();const fx=$('#c
   toast(fx?(T.length>1?'Motion set on '+T.length+' clips. Playing it…':'Motion set. Playing it…'):'Motion removed')}
 $('#cmo').onchange=setMotion;$('#cmoa').onchange=()=>{if($('#cmo').value)setMotion()};
 /* ---------- Mix box ---------- */
-async function addToPool(files){let n=0;for(const f of files){if(!/^(image|video)\//.test(f.type))continue;try{const c=await makeClip(f,f.name);Object.assign(c,{start:0,dur:1});S.pool.push(c);if(!S.psel)S.psel=c.id;n++}catch(e){toast("Couldn't open "+f.name)}}
+async function addToPool(files){let n=0;for(const f of files){if(!/^image\//.test(f.type)&&!isVid(f))continue;try{const vf=isVid(f)?await prepVideo(f):f;const c=await makeClip(vf,f.name);Object.assign(c,{start:0,dur:1});S.pool.push(c);if(!S.psel)S.psel=c.id;n++}catch(e){toast("Couldn't open "+f.name)}}
   renderPool();if(n)toast(n+' photo'+(n>1?'s':'')+' added to the Mix box ('+S.pool.length+' total)')}
 function renderPool(){const box=$('#pool');box.querySelectorAll('.pi').forEach(e=>e.remove());$('#pempty').hidden=!!S.pool.length;
   for(const it of S.pool){const b=document.createElement('button');b.className='pi'+(it.id===S.psel?' on':'');b.dataset.id=it.id;b.title=it.name;b.style.backgroundImage='url("'+it.thumb+'")';

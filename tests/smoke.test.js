@@ -119,6 +119,16 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await until(w, () => document.querySelector('#homev').hidden && document.querySelectorAll('#pool .pi').length > 0, 20000);
   ok(await w.evaluate(() => document.querySelectorAll('#pool .pi').length) === 3, 'Mix box came back with the edit');
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === names.length, 'mixed clips came back');
+  step = 'iphone mov';
+  await w.click('#homeb'); await w.waitForTimeout(800); await w.click('#newp');
+  await w.setInputFiles('#fm', FX('iphone-hdr.mov'));
+  ok(await until(w, () => document.querySelectorAll('.clip.vid').length === 1 && !!document.querySelector('.clip.vid').style.backgroundImage, 90000), 'iPhone HDR .mov imported');
+  await w.waitForTimeout(800);
+  const color = await w.evaluate(() => { const c = document.querySelector('#cv'), d = c.getContext('2d').getImageData(0, 300, c.width, 1300).data; let sat = 0, lum = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 97) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); sat += mx ? (mx - mn) / mx : 0; lum += mx; n++; } return { sat: sat / n, lum: lum / n }; });
+  ok(color.sat > 0.35 && color.lum > 60, 'HDR video shows normal colours, not washed out (saturation ' + color.sat.toFixed(2) + ')');
+  await w.waitForTimeout(1500);
+  const vt = await w.evaluate(() => new Promise(res => { const r = indexedDB.open('beatcut'); r.onsuccess = () => { const q = r.result.transaction('media').objectStore('media').getAll(); q.onsuccess = () => res(q.result.filter(m => /iphone-hdr/.test(m.name)).map(m => m.blob.type)); }; }));
+  ok(vt.length === 1 && vt[0] === 'video/mp4', 'stored as an edit-friendly MP4');
   await app.close();
   ok(errors.length === 0, 'no errors in the app' + (errors.length ? ': ' + errors.join(' | ') : ''));
   console.log('PASS');
