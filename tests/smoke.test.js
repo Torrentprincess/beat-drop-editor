@@ -317,6 +317,23 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('#setb'); await w.click('#flist .frow [data-a=del]'); await w.click('#flist .frow [data-a=del]'); await w.waitForTimeout(500);
   ok(await w.evaluate(() => !document.querySelector('#tfontu option') && document.querySelectorAll('#flist .frow').length === 0), 'deleting the font removes it');
   await w.click('#setclose');
+  step = 'settings: export folder';
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bd-exports-'));
+  await w.evaluate(d => window.bd.setPut({ exportDir: d, autoSave: true, alsoCover: true }), outDir);
+  await w.click('#setb'); await w.waitForTimeout(300);
+  ok((await w.textContent('#expdir')).includes(outDir) && await w.isChecked('#expauto') && await w.isChecked('#expcov'), 'Settings shows the export folder and auto-save');
+  await w.click('#setclose');
+  await w.click('#newp'); await w.setInputFiles('#fm', [FX('photo1.png'), FX('photo2.png')]); await w.waitForTimeout(1500);
+  await w.selectOption('#lmode', 'custom'); await w.fill('#lcust', '1'); await w.dispatchEvent('#lcust', 'change'); await w.evaluate(() => { __bd.S.lmode = 'custom'; __bd.S.lcust = 1; });
+  for (let k = 0; k < 2; k++) {
+    await w.click('#exp'); ok(await until(w, () => document.getElementById('mdone').classList.contains('on'), 120000), 'export ' + (k + 1) + ' finished');
+    await until(w, () => !document.getElementById('showf').hidden, 20000); await w.click('#close'); }
+  const outs = fs.readdirSync(outDir).sort();
+  ok(outs.filter(f => f.endsWith('.mp4')).length === 2 && outs.some(f => / \(2\)\.mp4$/.test(f)) && outs.some(f => f.endsWith('cover.jpg')), 'both exports saved straight into the folder without a dialog, no overwriting (' + outs.join(', ') + ')');
+  ok(fs.statSync(path.join(outDir, outs.find(f => f.endsWith('.mp4')))).size > 10000, 'the saved video is a real file');
+  await w.click('#homeb'); await w.waitForTimeout(500); await w.click('#setb'); await w.click('#expclear'); await w.waitForTimeout(300);
+  ok(!(await w.isChecked('#expauto')) && /asked where/.test(await w.textContent('#expdir')), 'Stop saving there turns it off');
+  await w.click('#setclose'); fs.rmSync(outDir, { recursive: true, force: true });
   step = 'in-app self-check';
   await w.waitForTimeout(300);
   await w.click('#stbtn'); await w.click('#strun');

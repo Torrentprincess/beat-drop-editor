@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('bd', {
   stDone: r => ipcRenderer.send('st-done', r),
   stProbe: buf => ipcRenderer.invoke('st-probe', buf),
   stMakeMov: () => ipcRenderer.invoke('st-make-mov'),
+  setGet: () => ipcRenderer.invoke('set-get'),
+  setPickDir: () => ipcRenderer.invoke('set-pick-dir'),
+  setPut: p => ipcRenderer.invoke('set-put', p),
+  saveAuto: (name, buf) => ipcRenderer.invoke('save-auto', name, buf),
+  showFile: f => ipcRenderer.invoke('show-file', f),
   stFont: () => ipcRenderer.invoke('st-font'),
   stIssue: (title, body) => ipcRenderer.invoke('st-issue', title, body),
   upd: {

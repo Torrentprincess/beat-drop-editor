@@ -137,10 +137,40 @@ ipcMain.handle('video-prep-bytes', async (e, name, buf) => {
   try { return await convertVideo(e, f); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+// ---------- settings (export folder) ----------
+const setFile = () => path.join(app.getPath('userData'), 'settings.json');
+function getSet() { try { return JSON.parse(fs.readFileSync(setFile(), 'utf8')) || {}; } catch (e) { return {}; } }
+function putSet(p) { const s = { ...getSet(), ...p }; fs.writeFileSync(setFile(), JSON.stringify(s, null, 1)); return s; }
+const dirOk = d => { try { return !!d && fs.statSync(d).isDirectory(); } catch (e) { return false; } };
+const pubSet = () => { const s = getSet(); return { exportDir: s.exportDir || null, dirOk: dirOk(s.exportDir), autoSave: !!s.autoSave, alsoCover: !!s.alsoCover }; };
+ipcMain.handle('set-get', () => pubSet());
+ipcMain.handle('set-pick-dir', async e => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Choose where finished videos are saved', defaultPath: getSet().exportDir || app.getPath('videos'), properties: ['openDirectory', 'createDirectory'] });
+  if (!r.canceled && r.filePaths[0]) putSet({ exportDir: r.filePaths[0], autoSave: true });
+  return pubSet();
+});
+ipcMain.handle('set-put', (_e, p) => {
+  const o = {};
+  if ('autoSave' in p) o.autoSave = !!p.autoSave;
+  if ('alsoCover' in p) o.alsoCover = !!p.alsoCover;
+  if ('exportDir' in p) { if (p.exportDir === null) { o.exportDir = null; o.autoSave = false; } else if (dirOk(p.exportDir)) o.exportDir = p.exportDir; }
+  putSet(o); return pubSet();
+});
+function uniquePath(dir, name) {
+  const ext = path.extname(name), base = name.slice(0, name.length - ext.length).replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Beat Drop';
+  let f = path.join(dir, base + ext); for (let i = 2; fs.existsSync(f); i++) f = path.join(dir, base + ' (' + i + ')' + ext); return f;
+}
+// an export saved straight into the chosen folder, no dialog
+ipcMain.handle('save-auto', (_e, name, buf) => {
+  const s = getSet(); if (!s.autoSave || !dirOk(s.exportDir)) return null;
+  const f = uniquePath(s.exportDir, name); fs.writeFileSync(f, Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength)); return f;
+});
+ipcMain.handle('show-file', (_e, f) => { if (f && fs.existsSync(f)) shell.showItemInFolder(f); else if (dirOk(getSet().exportDir)) shell.openPath(getSet().exportDir); });
+
 // ---------- saving files with the normal Windows save dialog ----------
 ipcMain.handle('save-buffer', async (e, name, buf) => {
   const ext = (path.extname(name).slice(1) || 'bin').toLowerCase();
-  const folder = app.getPath(ext === 'jpg' || ext === 'png' ? 'pictures' : 'videos');
+  const sd = getSet().exportDir, folder = /^(mp4|webm|jpg)$/.test(ext) && dirOk(sd) ? sd : app.getPath(ext === 'jpg' || ext === 'png' ? 'pictures' : ext === 'md' ? 'documents' : 'videos');
   const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
     defaultPath: path.join(folder, name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
   });
