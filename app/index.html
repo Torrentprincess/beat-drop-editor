@@ -120,7 +120,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div class="kv"><label for="tstyle">Style</label><select id="tstyle"><option value="capcut">Outline + 3D shadow</option><option value="outline">Outline</option><option value="drop">3D shadow only</option><option value="glow">Glow</option><option value="neon">Neon</option><option value="box">Box behind</option><option value="shadow">Soft shadow</option><option value="plain">Plain</option></select></div>
       <div class="kv"><label for="tsize">Size</label><input id="tsize" type="range" min="40" max="300" value="130"></div>
       <div class="kv"><label for="tcolor">Colour</label><div class="row"><input id="tcolor" type="color" value="#ffffff"><button class="sw" data-c="#ffffff" style="background:#fff;width:30px;min-height:30px;padding:0" aria-label="White"></button><button class="sw" data-c="#ff6fae" style="background:#ff6fae;width:30px;min-height:30px;padding:0" aria-label="Pink"></button><button class="sw" data-c="#ffd66b" style="background:#ffd66b;width:30px;min-height:30px;padding:0" aria-label="Yellow"></button><button class="sw" data-c="#111111" style="background:#111;width:30px;min-height:30px;padding:0" aria-label="Black"></button></div></div>
-      <div class="kv"><label for="tanim">Animate</label><select id="tanim"><option value="pop">Pop in</option><option value="fade">Fade in &amp; out</option><option value="slide">Slide up</option><option value="type">Typewriter</option><option value="beat">Bounce on beat</option><option value="wiggle">Wiggle</option><option value="none">None</option></select></div>
+      <div class="kv"><label for="tanim">Animate</label><select id="tanim"><option value="pop">Pop in</option><option value="fade">Fade in &amp; out</option><option value="slide">Slide up</option><option value="type">Typewriter</option><option value="beat">Bounce on beat</option><option value="wiggle">Wiggle</option><option value="softshake">Soft shake</option><option value="none">None</option></select></div>
       <p class="hint">Long text wraps to fit the frame automatically. Drag the text on the preview to place it. Drag its bar in the timeline to time it.</p>
       <div class="row"><button id="tdup">Duplicate</button><button id="tdel">Delete</button></div>
     </section>
@@ -130,7 +130,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <button id="fillsel" class="go" hidden>Add a photo / video to this slot</button>
       <div class="row"><button id="cover">☆ Set as cover</button><button id="endc">⚑ Set as end card</button></div>
       <div id="cardfx" hidden>
-        <div class="kv"><label for="cfx" id="cfxl">Motion</label><select id="cfx"><option value="none">None</option><option value="popin">Pop in</option><option value="zoomout">Zoom-out reveal</option><option value="zoomin">Slow push in</option><option value="slideup">Slide up</option><option value="slideleft">Slide in from the right</option><option value="spin">Spin in</option><option value="blurin">Blur to focus</option><option value="flash">Flash in</option><option value="shake">Shake in</option><option value="fadein">Fade in from black</option><option value="fadeblack">Fade to black at the end</option><option value="blurout">Blur out at the end</option><option value="pullaway">Pull away at the end</option></select></div>
+        <div class="kv"><label for="cfx" id="cfxl">Motion</label><select id="cfx"><option value="none">None</option><option value="popin">Pop in</option><option value="zoomout">Zoom-out reveal</option><option value="zoomin">Slow push in</option><option value="slideup">Slide up</option><option value="slideleft">Slide in from the right</option><option value="spin">Spin in</option><option value="blurin">Blur to focus</option><option value="flash">Flash in</option><option value="shake">Shake in</option><option value="softshake">Soft shake (handheld)</option><option value="fadein">Fade in from black</option><option value="fadeblack">Fade to black at the end</option><option value="blurout">Blur out at the end</option><option value="pullaway">Pull away at the end</option></select></div>
         <div class="row"><button id="cfxplay">▶ Preview motion</button></div>
         <p class="hint" id="cfxhint">Special motion that only the cover and the end card get. It plays when the video plays and in the export.</p>
       </div>
@@ -168,6 +168,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <h2>Effects</h2>
       <label class="chk"><input type="checkbox" id="pulse" checked> Zoom bump on every beat</label>
       <label class="chk"><input type="checkbox" id="shake"> Shake on every beat</label>
+      <label class="chk"><input type="checkbox" id="soft"> Soft shake (gentle handheld sway the whole time)</label>
       <label class="chk"><input type="checkbox" id="flash"> White flash on cuts</label>
       <label class="chk"><input type="checkbox" id="kb" checked> Slow zoom on photos</label>
     </section>
@@ -313,7 +314,7 @@ const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<
 const W=1080,H=1920;
 const FONTS={borsok:['400','Borsok,sans-serif'],u100:['100','Unique,sans-serif'],u200:['200','Unique,sans-serif'],u300:['300','Unique,sans-serif'],u400:['400','Unique,sans-serif'],u500:['500','Unique,sans-serif'],u600:['600','Unique,sans-serif'],u700:['700','Unique,sans-serif'],titan:['400','"Titan One",sans-serif'],sniglet:['800','Sniglet,sans-serif'],puff:['700','DynaPuff,sans-serif'],fredoka:['700','Fredoka,sans-serif'],sans:['700','"DM Sans",sans-serif'],anton:['400','Anton,Impact,sans-serif'],script:['400','Pacifico,cursive'],hand:['700','Caveat,cursive'],serif:['700','"Playfair Display",serif']};
 const FILT={none:'none',punchy:'contrast(1.22) saturate(1.45)',warm:'sepia(.25) saturate(1.3) hue-rotate(-8deg)',cool:'saturate(1.1) hue-rotate(14deg) brightness(1.03)',vintage:'sepia(.45) contrast(.9) brightness(1.08) saturate(.8)',dreamy:'brightness(1.1) saturate(1.25) contrast(.92)',bw:'grayscale(1) contrast(1.12)'};
-const S={audio:null,segs:[],asel:null,msel:new Set(),div:1,endc:null,noFx:false,bpm:120,period:.5,phase:0,downIdx:0,clips:[],texts:[],lmode:'clips',lcust:30,pps:70,t:0,playing:false,sel:null,tsel:null,every:2,pulse:true,kb:true,shake:false,flash:false,safe:true,exporting:false,drag:null,cover:null,projId:null,projName:'Untitled edit',created:0,fillTarget:null};
+const S={soft:false,audio:null,segs:[],asel:null,msel:new Set(),div:1,endc:null,noFx:false,bpm:120,period:.5,phase:0,downIdx:0,clips:[],texts:[],lmode:'clips',lcust:30,pps:70,t:0,playing:false,sel:null,tsel:null,every:2,pulse:true,kb:true,shake:false,flash:false,safe:true,exporting:false,drag:null,cover:null,projId:null,projName:'Untitled edit',created:0,fillTarget:null};
 let ctx,master,recDest,src=null,startAt=0,nid=1,hist=[],dl=null,idb=null,lastSig='',lastThumb=null,saving=false;
 const MEDIA=new Map(),savedMedia=new Set(),keepMedia=(id,m)=>{MEDIA.set(id,m);if(idb&&!savedMedia.has(id)){savedMedia.add(id);dbPut('media',{id,...m}).catch(()=>savedMedia.delete(id))}},newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const cv=$('#cv'),g=cv.getContext('2d',{willReadFrequently:!!window.bd}),tl=$('#tl'),inner=$('#inner'),grid=$('#grid'),gg=grid.getContext('2d'),vlane=$('#vlane'),alane=$('#alane'),xlane=$('#xlane');
@@ -518,6 +519,7 @@ function drawClip(c,t){
     g.filter=f;g.drawImage(small,-60,-100,W+120,H+200);g.filter='none';g.fillStyle='#0006';g.fillRect(0,0,W,H);base=Math.min(W/sw,H/sh)}
   else base=Math.max(W/sw,H/sh);
   const M=cardMotion(c,t);z*=M.s;
+  if(S.soft&&(S.playing||S.exporting)&&!S.noFx){const q=t;M.x+=(Math.sin(q*2.1)*.6+Math.sin(q*3.7+1.3)*.4)*12;M.y+=(Math.sin(q*1.7+.7)*.6+Math.sin(q*4.3+2.1)*.4)*10;M.r+=(Math.sin(q*1.3+.4)*.6+Math.sin(q*2.9+1.7)*.4)*.01;z*=1.03}
   const s=base*z,dw=sw*s,dh=sh*s,cx=W/2+c.px*W+sx+M.x,cy=H/2+c.py*H+sy+M.y;
   g.save();g.translate(cx,cy);if(M.r)g.rotate(M.r);g.filter=M.blur>.3?'blur('+M.blur.toFixed(1)+'px)':'none';g.drawImage(el,-dw/2,-dh/2,dw,dh);g.restore();g.filter='none';
   applyLook(c.filter);
@@ -542,6 +544,7 @@ function cardMotion(c,t){const m={s:1,x:0,y:0,r:0,blur:0,black:0,white:0},fx=car
     case'blurin':m.blur=(1-eOut(pin(.6)))*40;m.s=1.06-.06*eOut(pin(.6));break;
     case'flash':m.white=1-pin(.35);m.s=1.08-.08*eOut(pin(.35));break;
     case'shake':{const a=(1-pin(.5))*45;m.x=Math.sin(lt*95)*a;m.y=Math.cos(lt*73)*a;m.r=Math.sin(lt*60)*.03*(1-pin(.5));break}
+    case'softshake':{const a=1+Math.min(1,lt/.3)*0;m.x=(Math.sin(lt*2.1)*.6+Math.sin(lt*3.7+1.3)*.4)*14*a;m.y=(Math.sin(lt*1.7+.7)*.6+Math.sin(lt*4.3+2.1)*.4)*12*a;m.r=(Math.sin(lt*1.3+.4)*.6+Math.sin(lt*2.9+1.7)*.4)*.012;m.s=1.035;break}
     case'fadein':m.black=1-eOut(pin(.6));break;
     case'fadeblack':m.black=pout(.7);break;
     case'blurout':m.blur=pout(.7)*40;m.black=pout(.7)*.35;break;
@@ -569,6 +572,7 @@ function drawText(x,t){
   if(x.anim==='slide'&&age<.3){const p=1-(1-age/.3)**3;dy=(1-p)*fs*1.2;a=p}
   if(x.anim==='beat'&&S.audio){const d=t-lastBeat(t);if(d>=0&&d<.15)sc=1+.14*(1-d/.15)}
   if(x.anim==='wiggle')rot=Math.sin(t*9)*.045;
+  if(x.anim==='softshake'&&live){dx=(Math.sin(t*2.3)*.6+Math.sin(t*4.1+1.1)*.4)*fs*.06;dy+=(Math.sin(t*1.9+.5)*.6+Math.sin(t*3.7+2.3)*.4)*fs*.05;rot=(Math.sin(t*1.5)*.6+Math.sin(t*3.1+.9)*.4)*.02}
   if(x.anim==='type'){let n=Math.floor(age*22);lines=lines.map(l=>{const r=l.slice(0,Math.max(0,n));n-=l.length+1;return r})}
   const lh=fs*1.18,bw=Math.max(...ws),bh=lh*lines.length,pad=fs*.12+24;
   let cx=x.x*W,cy=x.y*H;cx=Math.min(Math.max(cx,bw/2+pad),W-bw/2-pad);cy=Math.min(Math.max(cy,bh/2+pad),H-bh/2-pad);
@@ -912,7 +916,7 @@ const dsegs=[...document.querySelectorAll('#snapdiv button')],setDiv=v=>{S.div=v
 $('#sync').onclick=autoSync;
 $('#lmode').onchange=e=>{snap();S.lmode=e.target.value;if(S.lmode==='custom')S.lcust=+$('#lcust').value||30;renderTL()};
 $('#lcust').onchange=e=>{snap();S.lmode='custom';$('#lmode').value='custom';S.lcust=Math.max(1,+e.target.value||30);renderTL()};
-for(const k of['pulse','kb','shake','flash','safe'])$('#'+k).onchange=e=>{S[k]=e.target.checked;draw()};
+for(const k of['pulse','kb','shake','soft','flash','safe'])$('#'+k).onchange=e=>{S[k]=e.target.checked;draw()};
 $('#zoom').oninput=e=>{const mid=(tl.scrollLeft+tl.clientWidth/2)/S.pps;S.pps=+e.target.value;renderTL();tl.scrollLeft=mid*S.pps-tl.clientWidth/2};
 tl.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();const z=$('#zoom');z.value=Math.min(320,Math.max(15,S.pps*(e.deltaY<0?1.15:.87)));z.oninput({target:z})}},{passive:false});
 const selC=()=>S.clips.find(c=>c.id===S.sel),selX=()=>S.texts.find(x=>x.id===S.tsel);
@@ -971,7 +975,7 @@ function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',
   r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
 function idbTx(store,mode,fn){return new Promise((ok,no)=>{try{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}catch(e){no(e)}})}
 const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'readonly',o=>o.get(id)),dbAll=st=>idbTx(st,'readonly',o=>o.getAll()),dbKeys=st=>idbTx(st,'readonly',o=>o.getAllKeys()),dbDel=(st,id)=>idbTx(st,'readwrite',o=>o.delete(id));
-function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
+function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,soft:S.soft,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
   audio:S.audio?{mediaId:S.audio.mediaId,name:S.audio.name,segs:S.segs.map(g=>({src:g.src,dur:g.dur}))}:null,
   clips:S.clips.map(c=>({type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
   texts:S.texts.map(({bb,...x})=>x),cover:S.cover?{idx:S.clips.findIndex(c=>c.id===S.cover.id),off:S.cover.off,fx:S.cover.fx||'none'}:null,endc:S.endc?{idx:S.clips.findIndex(c=>c.id===S.endc.id),fx:S.endc.fx||'none'}:null}}
@@ -999,15 +1003,15 @@ function quickSave(){try{if(!idb||!S.projId||S.exporting||S.loading)return;if(!S
   idb.transaction('projects','readwrite').objectStore('projects').put({id:S.projId,name:S.projName,created:S.created||Date.now(),updated:Date.now(),len:tlLen(),thumb:lastThumb,data});lastSig=sig}catch(e){}}
 addEventListener('pagehide',quickSave);addEventListener('beforeunload',quickSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')quickSave()});
-function syncUI(){for(const k of['pulse','kb','shake','flash'])$('#'+k).checked=S[k];setEvery(S.every);setDiv(S.div||1);$('#lmode').value=S.lmode;$('#lcust').value=S.lcust;$('#pname').value=S.projName}
-function resetEditor(){pause();Object.assign(S,{clips:[],texts:[],audio:null,cover:null,endc:null,sel:null,tsel:null,t:0,segs:[],asel:null,div:1,lmode:'clips',lcust:30,every:2,pulse:true,kb:true,shake:false,flash:false});
+function syncUI(){for(const k of['pulse','kb','shake','soft','flash'])$('#'+k).checked=S[k];setEvery(S.every);setDiv(S.div||1);$('#lmode').value=S.lmode;$('#lcust').value=S.lcust;$('#pname').value=S.projName}
+function resetEditor(){pause();Object.assign(S,{clips:[],texts:[],audio:null,cover:null,endc:null,sel:null,tsel:null,t:0,segs:[],asel:null,div:1,lmode:'clips',lcust:30,every:2,pulse:true,kb:true,shake:false,soft:false,flash:false});
   S.msel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);$('#saved').textContent='';$('#mdone').classList.remove('on');
   $('#sname').textContent='No sound yet. Drop your saved Instagram audio or reel (mp3, m4a, wav or mp4) onto the purple lane.';$('#sname').classList.add('hint')}
 function newProject(){resetEditor();S.projId=newId();S.projName='Untitled edit';S.created=Date.now();syncUI();showHome(false);renderTL();draw()}
 async function openProject(p,asTemplate){
   resetEditor();S.loading=true;const d=p.data;
   S.projId=asTemplate?newId():p.id;S.projName=asTemplate?p.name+' edit':p.name;S.created=asTemplate?Date.now():(p.created||p.updated);
-  Object.assign(S,{div:d.div||1,lmode:d.lmode,lcust:d.lcust,every:d.every,pulse:d.pulse,kb:d.kb,shake:!!d.shake,flash:!!d.flash});syncUI();setGrid(d.bpm,d.phase);
+  Object.assign(S,{soft:!!d.soft,div:d.div||1,lmode:d.lmode,lcust:d.lcust,every:d.every,pulse:d.pulse,kb:d.kb,shake:!!d.shake,flash:!!d.flash});syncUI();setGrid(d.bpm,d.phase);
   showHome(false);toast('Opening…');
   if(d.audio){const m=await dbGet('media',d.audio.mediaId).catch(()=>null);if(m){savedMedia.add(m.id);await loadAudio(m.blob,{name:d.audio.name,mediaId:m.id,bpm:d.bpm,phase:d.phase,songStart:d.songStart||0,segs:d.audio.segs,quiet:true})}else toast('The sound for this edit is missing')}
   S.lmode=d.lmode;$('#lmode').value=S.lmode;
