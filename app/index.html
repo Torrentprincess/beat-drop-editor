@@ -166,7 +166,8 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div id="pool" class="pool" title="Drop photos here"><p class="hint" id="pempty">Drop photos here, then let the mixer fill your video with them.</p></div>
       <div class="row"><button id="padd">+ Add photos to the box</button><button id="pall" title="Select every photo so one crop/zoom changes them all">Select all</button><button id="pclear">Empty the box</button></div>
       <div id="pedit" hidden>
-        <canvas id="pcv" width="180" height="320"></canvas>
+        <div class="row" id="phead"><b id="ptitle">Crop</b><span style="flex:1"></span><button id="pclose" title="Close the crop panel" aria-label="Close">✕</button></div>
+        <canvas id="pcv" width="270" height="480"></canvas>
         <div class="kv"><label for="pz">Zoom</label><input id="pz" type="range" min="1" max="4" step="0.01" value="1"></div>
         <div class="row"><button id="preset">Reset crop</button><button id="prem">Remove from box</button></div>
         <p class="hint" id="phint">Drag the picture to position it and set the zoom. This crop is used every time the photo gets mixed in.</p>
@@ -237,7 +238,10 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;min-height:70px;border:2px dashed var(--line);border-radius:12px;padding:6px}.pool.dropok{border-color:var(--pink)}
 .pool .pi{aspect-ratio:9/16;background:#000 center/cover no-repeat;border-radius:6px;cursor:pointer;border:2px solid transparent;position:relative;padding:0;min-height:0}.pool .pi.on{border-color:var(--pink)}.pool .pi.msel{border-color:var(--butter)}.pool .pi.msel.on{border-color:var(--pink);box-shadow:0 0 0 2px var(--butter)}
 .pool .pi span{position:absolute;right:2px;bottom:2px;font-size:10px;background:#000b;border-radius:3px;padding:0 3px}.pool p{grid-column:1/-1;margin:0}
-#pedit{display:flex;flex-direction:column;gap:8px}#pedit[hidden]{display:none}#pcv{width:180px;height:320px;align-self:center;border-radius:10px;background:#000;touch-action:none;cursor:move}
+#pedit{display:flex;flex-direction:column;gap:8px}#pedit[hidden]{display:none}#ptitle{color:var(--butter);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pclose{min-height:32px;padding:4px 10px}
+@media(min-width:821px){#pedit{position:fixed;z-index:15;width:310px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:-10px 10px 40px #000a;max-height:calc(100vh - 20px);overflow:auto}}
+@media(max-width:820px){#pcv{width:180px!important;height:320px!important}#pclose{display:none}}
+#pcv{width:270px;height:480px;align-self:center;border-radius:10px;background:#000;touch-action:none;cursor:move}
 .clip.locked{background-blend-mode:normal}.clip.locked span::before{content:'🔒 '}.clip.locked i{display:none}.clip.locked{outline:2px dashed #ffffffaa;outline-offset:-4px;cursor:not-allowed}
 .clip.sel,.txt.sel{border-color:var(--pink)}.clip.msel{border-color:var(--butter);border-width:3px}.clip.msel.sel{border-color:var(--pink)}.clip.sel{border-width:3px}
 .clip.cover{border:5px solid var(--mint);box-shadow:0 0 0 2px #7fe0c366}.clip.cover.sel{box-shadow:0 0 0 3px var(--pink)}
@@ -1205,15 +1209,24 @@ const pSel=()=>S.pool.find(x=>x.id===S.psel);
 // a Mix-box photo's crop is shared with every copy of it on the timeline (locked clips stay as they are)
 function poolSync(T){let n=0;for(const it of T)for(const c of S.clips)if(c.mediaId&&c.mediaId===it.mediaId&&!c.lk){c.px=it.px;c.py=it.py;c.z=it.z;c.fit=it.fit;clampCrop(c);n++}if(n){dirty=true;draw()}return n}
 const pTargets=()=>{const it=pSel();if(!it)return[];return S.pmsel.size>1&&S.pmsel.has(it.id)?S.pool.filter(x=>S.pmsel.has(x.id)):[it]};
-function drawPool(){const it=pSel();$('#pedit').hidden=!it;if(!it)return;const nT=pTargets().length;$('#phint').textContent=nT>1?'Editing '+nT+' photos at once: dragging, zoom and Reset change all of them, each keeping its own framing. Click one photo on its own to fine-tune just that one.':'Drag the picture to position it and set the zoom. The crop applies to every copy of this photo on the timeline (not locked ones) and to future mixes. Ctrl+click, Shift+click or Select all to crop several at once.';$('#prem').textContent=nT>1?'Remove '+nT+' from box':'Remove from box';$('#pall').textContent=S.pmsel.size>1&&S.pmsel.size===S.pool.length?'Select none':'Select all';$('#pz').value=it.z;const pc=$('#pcv'),x=pc.getContext('2d'),k=pc.width/W,[sw,sh]=srcSize(it);
+function placePedit(){const e=$('#pedit'),pc=$('#pcv');if(e.hidden||innerWidth<=820){e.style.left=e.style.top='';pc.style.width=pc.style.height='';return}
+  const a=$('aside').getBoundingClientRect(),pb=$('#pool').getBoundingClientRect(),top0=$('main').getBoundingClientRect().top+8,bot=$('#tlwrap').getBoundingClientRect().top-8;
+  pc.style.height='';pc.style.width='';const rest=e.offsetHeight-pc.offsetHeight,ch=Math.max(200,Math.min(480,bot-top0-rest));pc.style.height=ch+'px';pc.style.width=Math.round(ch*9/16)+'px';
+  const h=e.offsetHeight;e.style.left=Math.max(8,a.left-e.offsetWidth-12)+'px';e.style.top=Math.max(top0,Math.min(bot-h,pb.top))+'px'}
+addEventListener('resize',()=>placePedit());$('aside').addEventListener('scroll',()=>placePedit(),{passive:true});
+function drawPool(){const it=S.pedHide?null:pSel();$('#pedit').hidden=!it;if(!it)return;$('#ptitle').textContent=pTargets().length>1?'Crop '+pTargets().length+' photos':'Crop: '+it.name;placePedit();const nT=pTargets().length;$('#phint').textContent=nT>1?'Editing '+nT+' photos at once: dragging, zoom and Reset change all of them, each keeping its own framing. Click one photo on its own to fine-tune just that one.':'Drag the picture to position it and set the zoom. The crop applies to every copy of this photo on the timeline (not locked ones) and to future mixes. Ctrl+click, Shift+click or Select all to crop several at once.';$('#prem').textContent=nT>1?'Remove '+nT+' from box':'Remove from box';$('#pall').textContent=S.pmsel.size>1&&S.pmsel.size===S.pool.length?'Select none':'Select all';$('#pz').value=it.z;const pc=$('#pcv'),x=pc.getContext('2d'),k=pc.width/W,[sw,sh]=srcSize(it);
   x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,pc.width,pc.height);if(!sw)return;clampCrop(it);
   const base=Math.max(W/sw,H/sh),sc=base*it.z,dw=sw*sc,dh=sh*sc;x.setTransform(k,0,0,k,0,0);x.drawImage(it.el,W/2+it.px*W-dw/2,H/2+it.py*H-dh/2,dw,dh);x.setTransform(1,0,0,1,0,0)}
 $('#pool').addEventListener('click',e=>{const b=e.target.closest('.pi');if(!b)return;const id=+b.dataset.id;
   if(e.ctrlKey||e.metaKey){if(S.psel!=null&&!S.pmsel.size)S.pmsel.add(S.psel);if(S.pmsel.has(id)&&S.pmsel.size>1){S.pmsel.delete(id);if(S.psel===id)S.psel=[...S.pmsel][0]}else{S.pmsel.add(id);S.psel=id}}
   else if(e.shiftKey&&S.psel!=null){const a=S.pool.findIndex(x=>x.id===S.psel),z=S.pool.findIndex(x=>x.id===id);if(!S.pmsel.size)S.pmsel.add(S.psel);for(let i=Math.min(a,z);i<=Math.max(a,z);i++)S.pmsel.add(S.pool[i].id);S.psel=id}
   else{S.pmsel.clear();S.psel=id}
-  renderPool()});
-$('#pall').onclick=()=>{if(!S.pool.length)return;if(S.pmsel.size>1&&S.pmsel.size===S.pool.length){S.pmsel.clear()}else{S.pool.forEach(x=>S.pmsel.add(x.id));if(!pSel())S.psel=S.pool[0].id}renderPool()};
+  S.pedHide=false;renderPool()});
+$('#pclose').onclick=()=>{S.pedHide=true;S.pmsel.clear();renderPool()};
+// the Mix-box crop panel steps aside as soon as you work on the timeline or the main preview
+function hidePedit(){if(!$('#pedit').hidden&&innerWidth>820){S.pedHide=true;S.pmsel.clear();renderPool()}}
+for(const el of[vlane,$('#xlane'),alane,cv,ghost])el.addEventListener('pointerdown',hidePedit,true);
+$('#pall').onclick=()=>{if(!S.pool.length)return;S.pedHide=false;if(S.pmsel.size>1&&S.pmsel.size===S.pool.length){S.pmsel.clear()}else{S.pool.forEach(x=>S.pmsel.add(x.id));if(!pSel())S.psel=S.pool[0].id}renderPool()};
 $('#padd').onclick=()=>$('#fp').click();$('#fp').onchange=e=>{addToPool([...e.target.files]);e.target.value=''};
 $('#pclear').onclick=()=>{if(!S.pool.length)return;if(!$('#pclear').dataset.armed){$('#pclear').dataset.armed=1;$('#pclear').textContent='Sure? Empty it';setTimeout(()=>{delete $('#pclear').dataset.armed;$('#pclear').textContent='Empty the box'},3000);return}
   delete $('#pclear').dataset.armed;$('#pclear').textContent='Empty the box';S.pool=[];S.psel=null;renderPool()};

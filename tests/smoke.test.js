@@ -121,6 +121,10 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === names.length, 'mixed clips came back');
   step = 'Mix box select all';
   const pool = () => w.evaluate(() => __bd.S.pool.map(x => ({ id: x.id, z: x.z, px: x.px, py: x.py })));
+  await w.click('#pool .pi >> nth=0'); await w.waitForTimeout(200);
+  ok(await w.evaluate(() => { const e = document.getElementById('pedit').getBoundingClientRect(), a = document.querySelector('aside').getBoundingClientRect(), t = document.getElementById('tlwrap').getBoundingClientRect(); return e.width > 200 && e.right <= a.left + 1 && e.bottom <= t.top + 1 && e.top >= 0; }), 'crop panel opens to the left of the side panel, above the timeline');
+  await w.click('#pclose'); ok(await w.isHidden('#pedit'), 'the ✕ closes the crop panel');
+  await w.click('#pool .pi >> nth=0'); ok(await w.isVisible('#pedit'), 'clicking a photo opens it again');
   await w.click('#pall'); await w.waitForTimeout(150);
   ok(await w.evaluate(() => document.querySelectorAll('#pool .pi.msel').length === __bd.S.pool.length && __bd.S.pool.length >= 3), 'Select all selected every Mix-box photo');
   await w.click('#preset'); const pz0 = await pool();
@@ -205,11 +209,13 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('#undo'); await w.waitForTimeout(200);
   ok((await tl()).every(x => Math.abs(x.w - wOf(tr, x.id)) < 0.5), 'undo put the group resize back');
   step = 'group crop';
+  // (the Mix-box crop panel is open from earlier: clicking the timeline must tuck it away)
   await w.click('.clip[data-id="' + tr[1].id + '"]', { position: { x: 5, y: 20 } });
   await w.click('.clip[data-id="' + rz[0] + '"]', { position: { x: 5, y: 20 } });
   await w.click('.clip[data-id="' + rz[1] + '"]', { position: { x: 5, y: 20 }, modifiers: ['Control'] });
   await w.evaluate(id => { const c = __bd.S.clips.find(x => x.id == id); __bd.seek(c.start + .05); }, rz[1]); await w.waitForTimeout(250);
   ok(await w.evaluate(ids => __bd.S.msel.size === 2 && ids.every(id => [...__bd.S.msel].some(m => m == id)), rz), 'two clips selected for group crop');
+  ok(await w.isHidden('#pedit'), 'clicking the timeline tucked the Mix-box crop panel away');
   await w.click('#creset'); await w.waitForTimeout(150);
   ok(await w.evaluate(ids => ids.every(id => __bd.S.clips.find(x => x.id == id).z === 1), rz), 'Reset crop reset both selected clips');
   const cr0 = await w.evaluate(ids => ids.map(id => { const c = __bd.S.clips.find(x => x.id == id); return [c.px, c.py, c.z, c.fit]; }), rz);
