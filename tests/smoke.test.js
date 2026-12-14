@@ -125,6 +125,12 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   ok(await w.evaluate(() => { const e = document.getElementById('pedit').getBoundingClientRect(), a = document.querySelector('aside').getBoundingClientRect(), t = document.getElementById('tlwrap').getBoundingClientRect(); return { ok: e.width > 200 && e.right <= a.left + 1 && e.bottom <= t.top + 1 && e.top >= 0, d: 'panel ' + [e.left, e.top, e.right, e.bottom].map(Math.round) + ' · side panel left ' + Math.round(a.left) + ' · timeline top ' + Math.round(t.top) + ' · window ' + innerWidth + 'x' + innerHeight }; }).then(r => { pr = r; return r.ok; }), 'crop panel opens to the left of the side panel, above the timeline (' + (pr && pr.d) + ')');
   await w.click('#pclose'); ok(await w.isHidden('#pedit'), 'the ✕ closes the crop panel');
   await w.click('#pool .pi >> nth=0'); ok(await w.isVisible('#pedit'), 'clicking a photo opens it again');
+  await w.evaluate(() => { const a = document.querySelector('aside'), p = document.getElementById('pool'); a.scrollTop = p.offsetTop - 40; document.querySelectorAll('#pool .pi').forEach(b => b.__keep = 1); });
+  const st0 = await w.evaluate(() => document.querySelector('aside').scrollTop);
+  for (const n of [2, 1, 0]) { const bb = await w.evaluate(n => { const r = document.querySelectorAll('#pool .pi')[n].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, n); if (n === 1) await w.keyboard.down('Control'); await w.mouse.click(bb[0], bb[1]); if (n === 1) await w.keyboard.up('Control'); await w.waitForTimeout(150); } // click in place, no auto-scrolling
+  const st1 = await w.evaluate(() => [document.querySelector('aside').scrollTop, [...document.querySelectorAll('#pool .pi')].every(b => b.__keep)]);
+  ok(st0 > 100 && Math.abs(st1[0] - st0) < 2 && st1[1], 'clicking photos keeps the side panel where it was (scroll ' + Math.round(st0) + ' → ' + Math.round(st1[0]) + ') and does not rebuild the grid');
+  await w.click('#pool .pi >> nth=0');
   await w.click('#pall'); await w.waitForTimeout(150);
   ok(await w.evaluate(() => document.querySelectorAll('#pool .pi.msel').length === __bd.S.pool.length && __bd.S.pool.length >= 3), 'Select all selected every Mix-box photo');
   await w.click('#preset'); const pz0 = await pool();

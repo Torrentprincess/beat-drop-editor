@@ -1201,10 +1201,15 @@ $('#cmo').onchange=setMotion;$('#cmoa').onchange=()=>{if($('#cmo').value)setMoti
 /* ---------- Mix box ---------- */
 async function addToPool(files){let n=0;for(const f of files){if(!/^image\//.test(f.type)&&!isVid(f))continue;try{const vf=isVid(f)?await prepVideo(f):f;const c=await makeClip(vf,f.name);Object.assign(c,{start:0,dur:1});S.pool.push(c);if(!S.psel)S.psel=c.id;n++}catch(e){toast("Couldn't open "+f.name)}}
   renderPool();if(n)toast(n+' photo'+(n>1?'s':'')+' added to the Mix box ('+S.pool.length+' total)')}
-function renderPool(){const box=$('#pool');box.querySelectorAll('.pi').forEach(e=>e.remove());$('#pempty').hidden=!!S.pool.length;
-  for(const it of S.pool){const b=document.createElement('button');b.className='pi'+(it.id===S.psel?' on':'')+(S.pmsel.size>1&&S.pmsel.has(it.id)?' msel':'');b.dataset.id=it.id;b.title=it.name;b.style.backgroundImage='url("'+it.thumb+'")';
-    if(it.z>1.01){const sp=document.createElement('span');sp.textContent=it.z.toFixed(1)+'×';b.appendChild(sp)}box.appendChild(b)}
-  drawPool()}
+// updates the Mix box grid in place (no rebuild), so the side panel never jumps back to the top
+function renderPool(){const box=$('#pool'),side=$('aside'),st=side.scrollTop;$('#pempty').hidden=!!S.pool.length;
+  const have=new Map([...box.querySelectorAll('.pi')].map(b=>[+b.dataset.id,b])),keep=new Set();let prev=$('#pempty');
+  for(const it of S.pool){let b=have.get(it.id);if(!b){b=document.createElement('button');b.dataset.id=it.id;b.title=it.name;b.style.backgroundImage='url("'+it.thumb+'")'}keep.add(it.id);
+    const cls='pi'+(it.id===S.psel?' on':'')+(S.pmsel.size>1&&S.pmsel.has(it.id)?' msel':'');if(b.className!==cls)b.className=cls;
+    const zt=it.z>1.01?it.z.toFixed(1)+'×':'';let sp=b.querySelector('span');if(zt){if(!sp){sp=document.createElement('span');b.appendChild(sp)}if(sp.textContent!==zt)sp.textContent=zt}else if(sp)sp.remove();
+    if(prev.nextElementSibling!==b)prev.after(b);prev=b}
+  for(const[id,b]of have)if(!keep.has(id))b.remove();
+  if(side.scrollTop!==st)side.scrollTop=st;drawPool()}
 const pSel=()=>S.pool.find(x=>x.id===S.psel);
 // a Mix-box photo's crop is shared with every copy of it on the timeline (locked clips stay as they are)
 function poolSync(T){let n=0;for(const it of T)for(const c of S.clips)if(c.mediaId&&c.mediaId===it.mediaId&&!c.lk){c.px=it.px;c.py=it.py;c.z=it.z;c.fit=it.fit;clampCrop(c);n++}if(n){dirty=true;draw()}return n}
