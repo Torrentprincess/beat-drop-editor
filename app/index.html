@@ -139,6 +139,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div class="kv"><label for="cfit">Frame</label><select id="cfit"><option value="fill">Fill the frame (crop)</option><option value="fit">Fit whole picture, blurred sides</option></select></div>
       <div class="kv"><label for="cmo">Motion</label><select id="cmo"><option value="">None</option><option value="pushin">Slow push in</option><option value="pullout">Slow pull out</option><option value="punch">Punch in on the cut</option><option value="gzin">One long zoom in across the selection</option><option value="gzout">One long zoom out across the selection</option></select></div>
       <div class="kv"><label for="cmoa">Amount</label><select id="cmoa"><option value="0.08">Subtle</option><option value="0.18" selected>Medium</option><option value="0.35">Big</option></select></div>
+      <button id="syncsel2">Fit selected clips to the beat</button>
       <p class="hint" id="grouphint">Ctrl+click or Shift+click several clips to zoom, crop, filter or move them all together.</p>
       <div class="kv"><label for="cfil">Filter</label><select id="cfil"><option value="none">None</option><option value="punchy">Punchy</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="vintage">Vintage</option><option value="dreamy">Dreamy</option><option value="bw">Black &amp; white</option></select></div>
       <p class="hint">Drag the picture to reposition it; drag a round corner handle (or scroll) to zoom. The faded part is what gets cropped out.</p>
@@ -181,6 +182,8 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       </div>
       <div class="row"><label>Snap to</label><div class="seg" id="snapdiv" style="flex:1"><button data-v="1">Beats</button><button data-v="2">½ beats</button><button data-v="4">¼ beats</button></div></div>
       <button id="sync" class="go">Auto-sync clips to beats</button>
+      <button id="syncsel">Fit selected clips to the beat</button>
+      <label class="chk"><input type="checkbox" id="keepcards" checked> Leave the cover and end card lengths alone</label>
       <button id="shuf">Shuffle clip order</button>
       <p class="hint">Fast rap or busy songs: try <b>Hits</b> (cuts land on the words and drums themselves) or ½ / ¼ beats.</p>
       <p class="hint">Shuffle mixes up all clips, or just the ones you pick with Ctrl+click (Shift+click picks a range). The beat timing stays put; only the pictures swap.</p>
@@ -509,8 +512,27 @@ function undo(){while(hist.length&&hist[hist.length-1]===null)hist.pop();const h
   if(S.playing)restartSrc();renderTL();draw()}
 
 /* ---------- auto sync ---------- */
+function fbI(t){const k=kAt(t),a=beatT(k),b=beatT(k+1);return k+(b>a?(t-a)/(b-a):0)}
+const cardIds=()=>new Set([S.cover&&S.cover.id,S.endc&&S.endc.id].filter(x=>x!=null));
+// re-time only the target clips so their cuts land on the beat; every other clip keeps its length
+function fitClips(targets){TB=null;layout();let e=S.every,H=null;const minLen=Math.max(.25,S.period/2);
+  if(e===-1){if(!S.audio){toast('Hits needs a sound. Add one first.');return false}H=hitTimes()}
+  if(e===0){const fixed=S.clips.filter(c=>!targets.has(c.id)).reduce((a,c)=>a+c.dur,0),avail=Math.max(0,(S.audio?audioLen():tlLen())-fixed);e=Math.max(.25,Math.round(avail/S.period/Math.max(1,targets.size)*4)/4)}
+  let k0=kAt(0);if(beatT(k0)<-1e-6)k0++;let kd=k0;if(S.audio)for(let i=0;i<4;i++)if(isDown(k0+i)){kd=k0+i;break}
+  let t=0;for(const c of S.clips){if(!targets.has(c.id)){t+=c.dur;continue}
+    let end;if(H){end=H.find(h=>h>=t+minLen);if(end==null)end=t+S.period}
+    else{const m=Math.floor((fbI(t)-kd)/e+1e-6)+1;end=fbT(kd+m*e);if(end-t<.05)end=fbT(kd+(m+1)*e)}
+    c.dur=Math.max(.05,end-t);t+=c.dur}
+  return true}
+function fitSelected(){const sel=S.msel.size?[...S.msel]:S.sel!=null?[S.sel]:[];if(!sel.length)return toast('Select clips first (Ctrl+click or Shift+click)');
+  const cards=cardIds(),T=new Set(sel.filter(id=>!cards.has(id)));if(!T.size)return toast('Only the cover or end card is selected, and those are left alone');
+  snap();if(!fitClips(T)){hist.pop();return}renderTL();draw();toast('Fitted '+T.size+' clip'+(T.size>1?'s':'')+' to the beat'+(sel.length>T.size?' (cover and end card left alone)':''))}
 function autoSync(noSnap){
   if(!S.clips.length)return toast('Add some photos or videos first');
+  if($('#keepcards').checked&&cardIds().size){const cards=cardIds(),T=new Set(S.clips.filter(c=>!cards.has(c.id)).map(c=>c.id));if(!T.size)return;
+    if(noSnap)hist.push(null);else snap();if(!fitClips(T)){hist.pop();return}
+    if(S.audio&&S.every===0){S.lmode='song';$('#lmode').value='song'}else if(S.audio){S.lmode='clips';$('#lmode').value='clips'}
+    renderTL();draw();return toast('Synced '+T.size+' clips to the beat (cover and end card left alone)')}
   if(noSnap)hist.push(null);else snap();TB=null;const n=S.clips.length;let k0=kAt(0);if(beatT(k0)<-1e-6)k0++;
   let kd=k0;if(S.audio)for(let i=0;i<4;i++)if(isDown(k0+i)){kd=k0+i;break}
   let e=S.every;
@@ -1058,7 +1080,7 @@ const segs=[...document.querySelectorAll('#every button')];
 const setEvery=v=>{S.every=v;segs.forEach(b=>b.classList.toggle('on',+b.dataset.v===v))};
 segs.forEach(b=>b.onclick=()=>{setEvery(+b.dataset.v);renderTL()});setEvery(2);
 const dsegs=[...document.querySelectorAll('#snapdiv button')],setDiv=v=>{S.div=v;dsegs.forEach(b=>b.classList.toggle('on',+b.dataset.v===v))};dsegs.forEach(b=>b.onclick=()=>{setDiv(+b.dataset.v);renderTL()});setDiv(1);
-$('#sync').onclick=autoSync;
+$('#sync').onclick=()=>autoSync();$('#syncsel').onclick=fitSelected;$('#syncsel2').onclick=fitSelected;
 $('#lmode').onchange=e=>{snap();S.lmode=e.target.value;if(S.lmode==='custom')S.lcust=+$('#lcust').value||30;renderTL()};
 $('#lcust').onchange=e=>{snap();S.lmode='custom';$('#lmode').value='custom';S.lcust=Math.max(1,+e.target.value||30);renderTL()};
 for(const k of['pulse','kb','shake','soft','flash','safe'])$('#'+k).onchange=e=>{S[k]=e.target.checked;draw()};

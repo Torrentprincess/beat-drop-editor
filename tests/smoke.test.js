@@ -119,6 +119,22 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await until(w, () => document.querySelector('#homev').hidden && document.querySelectorAll('#pool .pi').length > 0, 20000);
   ok(await w.evaluate(() => document.querySelectorAll('#pool .pi').length) === 3, 'Mix box came back with the edit');
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === names.length, 'mixed clips came back');
+  step = 'fit selected';
+  const durs = () => w.evaluate(() => [...document.querySelectorAll('.clip')].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left)).map(e => (parseFloat(e.style.width) + 2) / 70));
+  const nClips = names.length;
+  await w.click('.clip >> nth=0', { position: { x: 20, y: 20 } }); await w.click('#cover');
+  const lastEl = await w.evaluate(() => { const els = [...document.querySelectorAll('.clip')].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left)); return [...document.querySelectorAll('.clip')].indexOf(els[els.length - 1]); });
+  await w.click('.clip >> nth=' + lastEl, { position: { x: 20, y: 20 } }); await w.click('#endc');
+  const before = await durs();
+  const order = await w.evaluate(() => [...document.querySelectorAll('.clip')].map((e, i) => [parseFloat(e.style.left), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+  await w.click('.clip >> nth=' + order[2], { position: { x: 20, y: 20 } });
+  await w.click('.clip >> nth=' + order[4], { position: { x: 20, y: 20 }, modifiers: ['Shift'] });
+  await w.click('.clip >> nth=' + order[0], { position: { x: 20, y: 20 }, modifiers: ['Control'] }); // also select the cover: it must be left alone
+  await w.click('#every button[data-v="2"]'); await w.click('#syncsel'); await w.waitForTimeout(300);
+  const after = await durs(), period = 60 / parseFloat(await w.inputValue('#bpm'));
+  const onBeat = d => Math.abs(d / period - Math.round(d / period)) < 0.06 && d >= period * 0.9;
+  ok([2, 3, 4].every(i => onBeat(after[i])), 'selected clips now land on the beat (' + [2, 3, 4].map(i => (after[i] / period).toFixed(2)).join(', ') + ' beats)');
+  ok([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - before[i]) < 0.02), 'cover, end card and unselected clips kept their lengths' + ([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - before[i]) < 0.02) ? '' : ' ' + JSON.stringify({ before, after })));
   step = 'iphone mov';
   await w.click('#homeb'); await w.waitForTimeout(800); await w.click('#newp');
   await w.setInputFiles('#fm', FX('iphone-hdr.mov'));
