@@ -407,8 +407,16 @@ function setGrid(bpm,phase){
 
 /* ---------- loading ---------- */
 async function loadAudio(file,o={}){
-  try{ac();const buf=await ctx.decodeAudioData(await file.arrayBuffer());const r=analyze(buf);if(!o.quiet)snap();
+  try{ac();const buf=await ctx.decodeAudioData(await file.arrayBuffer());
+    let r=null;const dd=o.mediaId?await getDerived(o.mediaId):null;
+    if(dd&&dd.an&&dd.an.len===buf.length)r={...dd.an};
+    if(!r){r=analyze(buf);if(o.mediaId)putDerived(o.mediaId,{an:{...r,len:buf.length}})}
+    if(!o.quiet)snap();
     const name=o.name||file.name,mid=o.mediaId||newId();keepMedia(mid,{blob:file,name,type:file.type});
+    if(!o.mediaId)putDerived(mid,{an:{...r,len:buf.length}});
+    // a sound that came from a video (like a screen recording) is stored as just its audio: much faster to open and far smaller
+    if(/^video\//.test(file.type)||file.size>25e6){const wav=new Blob([toWav(buf.numberOfChannels>1?buf:{length:buf.length,sampleRate:buf.sampleRate,getChannelData:()=>buf.getChannelData(0)})],{type:'audio/wav'});
+      if(/^video\//.test(file.type)||wav.size<file.size){MEDIA.set(mid,{blob:wav,name,type:'audio/wav'});if(idb)dbPut('media',{id:mid,blob:wav,name,type:'audio/wav'}).then(()=>savedMedia.add(mid)).catch(()=>{})}}
     S.audio={buffer:buf,name,mediaId:mid,...r};S.asel=null;TB=null;
     S.segs=o.segs?o.segs.map(g=>({id:nid++,src:g.src,dur:g.dur})):[{id:nid++,src:o.songStart||0,dur:Math.max(.1,buf.duration-(o.songStart||0))}];
     if(o.bpm)setGrid(o.bpm,o.phase);else{setGrid(r.bpm,r.phase);S.lmode='song';$('#lmode').value='song'}
@@ -422,11 +430,24 @@ function vidThumb(v){return new Promise(res=>{const c=document.createElement('ca
 function mkVideo(url){const v=document.createElement('video');v.addEventListener('seeked',()=>dirty=true);v.addEventListener('loadeddata',()=>dirty=true);v.src=url;v.muted=true;v.playsInline=true;v.preload='auto';return v}
 const look=()=>({px:0,py:0,z:1,fit:'fill',filter:'none'});
 async function makeClip(blob,name,mediaId){const url=URL.createObjectURL(blob),mid=mediaId||newId();keepMedia(mid,{blob,name,type:blob.type});
-  if(blob.type.startsWith('image/')){const img=new Image();img.src=url;await img.decode();const el=shrink(img,2400);return{id:nid++,type:'image',el,url,thumb:thumbOf(el),name,mediaId:mid,dur:S.period*(S.every||2),nat:Infinity,...look()}}
-  const v=mkVideo(url);await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});const thumb=await vidThumb(v);let d=v.duration;if(S.audio)d=Math.max(S.period,Math.round(d/S.period)*S.period);
+  if(blob.type.startsWith('image/')){const el=await loadPhoto(blob,mid);return{id:nid++,type:'image',el:el.el,url,thumb:el.thumb,name,mediaId:mid,dur:S.period*(S.every||2),nat:Infinity,...look()}}
+  const v=mkVideo(url);await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});const dv=await getDerived(mid);let thumb=dv&&dv.thumb;if(!thumb){thumb=await vidThumb(v);putDerived(mid,{thumb})}let d=v.duration;if(S.audio)d=Math.max(S.period,Math.round(d/S.period)*S.period);
   return{id:nid++,type:'video',el:v,url,thumb,name,mediaId:mid,dur:d,nat:v.duration,...look()}}
+async function loadPhoto(blob,mid){
+  const d=await getDerived(mid);
+  if(d&&d.thumb){try{const el=await createImageBitmap(d.small||blob);return{el,thumb:d.thumb}}catch(e){}}
+  let el;
+  try{const full=await createImageBitmap(blob),k=Math.min(1,2400/Math.max(full.width,full.height));
+    if(k<1){el=await createImageBitmap(full,{resizeWidth:Math.round(full.width*k),resizeHeight:Math.round(full.height*k),resizeQuality:'high'});full.close()}else el=full}
+  catch(e){const img=new Image();img.src=URL.createObjectURL(blob);await img.decode();el=shrink(img,2400)}
+  const thumb=thumbOf(el);
+  // save a ready-to-use small copy so this photo opens fast next time
+  if(idb){(async()=>{try{let small=null;const big=blob.size>1.5e6||Math.max(el.width,el.height)>=2400;
+    if(big){const c=new OffscreenCanvas(el.width,el.height);c.getContext('2d').drawImage(el,0,0);small=await c.convertToBlob({type:'image/jpeg',quality:.92})}
+    putDerived(mid,{thumb,small})}catch(e){}})()}
+  return{el,thumb}}
 function shrink(img,max){const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,max/Math.max(w,h));if(k>=1)return img;const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);return c}
-function thumbOf(el){const w=el.naturalWidth||el.width,h=el.naturalHeight||el.height,k=180/h,c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=180;c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
+function thumbOf(el){const w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height,k=180/h,c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=180;c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
 const emptySlot=dur=>({id:nid++,type:'empty',el:null,url:'',thumb:'',name:'Empty slot',mediaId:null,dur,nat:Infinity,...look()});
 function fillSlot(slot,c){Object.assign(slot,{type:c.type,el:c.el,url:c.url,thumb:c.thumb,name:c.name,mediaId:c.mediaId,nat:c.nat,px:0,py:0,z:1})}
 async function addMedia(files,startId){
@@ -1085,8 +1106,8 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   else if(e.key==='Escape'){$('#mdone').classList.remove('on')}});
 
 /* ---------- projects, templates, home ---------- */
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',1);
-  r.onupgradeneeded=()=>{const d=r.result;for(const n of['projects','templates','media','exports'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',2);
+  r.onupgradeneeded=()=>{const d=r.result;for(const n of['projects','templates','media','exports','derived'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};
   r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
 function idbTx(store,mode,fn){return new Promise((ok,no)=>{try{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}catch(e){no(e)}})}
 const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'readonly',o=>o.get(id)),dbAll=st=>idbTx(st,'readonly',o=>o.getAll()),dbKeys=st=>idbTx(st,'readonly',o=>o.getAllKeys()),dbDel=(st,id)=>idbTx(st,'readwrite',o=>o.delete(id));
@@ -1133,10 +1154,13 @@ async function openProject(p,asTemplate){
   S.projId=asTemplate?newId():p.id;S.projName=asTemplate?p.name+' edit':p.name;S.created=asTemplate?Date.now():(p.created||p.updated);
   Object.assign(S,{soft:!!d.soft,div:d.div||1,lmode:d.lmode,lcust:d.lcust,every:d.every,pulse:d.pulse,kb:d.kb,shake:!!d.shake,flash:!!d.flash});syncUI();setGrid(d.bpm,d.phase);
   showHome(false);toast('Opening…');
-  if(d.audio){const m=await dbGet('media',d.audio.mediaId).catch(()=>null);if(m){savedMedia.add(m.id);await loadAudio(m.blob,{name:d.audio.name,mediaId:m.id,bpm:d.bpm,phase:d.phase,songStart:d.songStart||0,segs:d.audio.segs,quiet:true})}else toast('The sound for this edit is missing')}
-  S.lmode=d.lmode;$('#lmode').value=S.lmode;
-  const loaded=await Promise.all(d.clips.map(async cd=>{let c=null;
+  let doneN=0;const total=d.clips.length+(d.audio?1:0),tick2=()=>{doneN++;if(total>3)toast('Opening… '+doneN+' of '+total)};
+  const clipJobs=d.clips.map(async cd=>{let c=null;
     if(!asTemplate&&cd.type!=='empty'&&cd.mediaId){const m=await dbGet('media',cd.mediaId).catch(()=>null);if(m){try{c=await makeClip(m.blob,cd.name,m.id);savedMedia.add(m.id)}catch(e){}}}
+    tick2();return[cd,c]});
+  if(d.audio){const m=await dbGet('media',d.audio.mediaId).catch(()=>null);if(m){savedMedia.add(m.id);await loadAudio(m.blob,{name:d.audio.name,mediaId:m.id,bpm:d.bpm,phase:d.phase,songStart:d.songStart||0,segs:d.audio.segs,quiet:true});tick2()}else toast('The sound for this edit is missing')}
+  S.lmode=d.lmode;$('#lmode').value=S.lmode;
+  const loaded=await Promise.all(clipJobs.map(async job=>{let[cd,c]=await job;
     if(!c)c=emptySlot(cd.dur);
     Object.assign(c,{mo:cd.mo||null,gz:cd.gz||null,tr:cd.tr||null,dur:cd.dur,fit:cd.fit||'fill',filter:cd.filter||'none'},c.type==='empty'?{}:{px:cd.px||0,py:cd.py||0,z:cd.z||1});return c}));
   S.clips.push(...loaded);
@@ -1148,8 +1172,11 @@ async function openProject(p,asTemplate){
 }
 function showHome(on){homeEl=$('#homev');$('#homev').hidden=!on;if(!on)dirty=true;if(on){pause();$('#homev').scrollTop=0;renderHome()}}
 function armDel(b,fn){if(b.dataset.armed){fn();return}b.dataset.armed=1;b.textContent='Sure? Delete';b.classList.add('go');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete';b.classList.remove('go')}},3000)}
+const getDerived=id=>idb&&id?dbGet('derived',id).catch(()=>null):Promise.resolve(null);
+const putDerived=(id,patch)=>{if(!idb||!id)return;dbGet('derived',id).catch(()=>null).then(o=>dbPut('derived',{...(o||{}),...patch,id})).catch(()=>{})};
 async function gcMedia(){const keep=new Set();for(const p of[...await dbAll('projects'),...await dbAll('templates')]){const d=p.data;if(d.audio)keep.add(d.audio.mediaId);d.clips.forEach(c=>c.mediaId&&keep.add(c.mediaId))}
-  for(const k of await dbKeys('media'))if(!keep.has(k)){await dbDel('media',k);savedMedia.delete(k)}}
+  for(const k of await dbKeys('media'))if(!keep.has(k)){await dbDel('media',k);savedMedia.delete(k)}
+  for(const k of await dbKeys('derived').catch(()=>[]))if(!keep.has(k))await dbDel('derived',k).catch(()=>{})}
 const when=ms=>{const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
 async function renderHome(){
   const pl=$('#plist'),tlz=$('#tlist');

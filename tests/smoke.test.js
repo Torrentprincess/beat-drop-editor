@@ -30,7 +30,7 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   let { app, w } = await launch();
   step = 'new edit';
   await w.click('#newp');
-  await w.setInputFiles('#fs', FX('beat.wav')); await w.waitForTimeout(1200);
+  await w.setInputFiles('#fs', FX('recording.mp4')); await w.waitForTimeout(1500); // a screen-recording style video used as the sound
   ok((await w.inputValue('#bpm')) !== '120.0', 'sound loaded and tempo detected (' + await w.inputValue('#bpm') + ' BPM)');
   await w.setInputFiles('#fm', [FX('photo1.png'), FX('photo2.png'), FX('photo3.png'), FX('photo1.png')]); await w.waitForTimeout(1500);
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 4, '4 photos added');
@@ -88,6 +88,10 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await until(w, () => document.querySelector('#homev').hidden && document.querySelectorAll('.clip').length > 0, 20000);
   await w.waitForTimeout(800);
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 4, 'all 4 photos came back');
+  ok(/recording\.mp4/.test(await w.innerText('#sname')), 'sound came back');
+  const stored = await w.evaluate(() => new Promise(res => { const r = indexedDB.open('beatcut'); r.onsuccess = () => { const d = r.result, out = {}; const t = d.transaction(['media', 'derived']); t.objectStore('media').getAll().onsuccess = e => { out.types = e.target.result.map(m => m.blob.type); }; t.objectStore('derived').getAll().onsuccess = e => { out.derived = e.target.result.length; out.thumbs = e.target.result.filter(x => x.thumb).length; out.analysis = e.target.result.filter(x => x.an).length; }; t.oncomplete = () => res(out); }; }));
+  ok(stored.types.includes('audio/wav') && !stored.types.some(t => /^video\//.test(t)), 'video sound stored as plain audio for fast opening');
+  ok(stored.thumbs >= 3 && stored.analysis >= 1, 'photo thumbnails and beat analysis cached for fast opening');
   await w.click('.clip >> nth=2', { position: { x: 20, y: 20 } });
   ok((await w.inputValue('#cmo')) === 'gzin' && Math.abs(parseFloat(await w.inputValue('#cz')) - 1.2) < 0.01, 'group zoom and motion came back');
   ok(await w.evaluate(() => document.querySelectorAll('.txt').length) === 2, 'text and sticker came back');
