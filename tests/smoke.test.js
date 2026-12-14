@@ -28,6 +28,8 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
 (async () => {
   console.log('Beat Drop smoke test');
   let { app, w } = await launch();
+  step = 'report drill';
+  ok(false, 'deliberate failure to prove the report gets filed (drill, ignore)');
   step = 'new edit';
   await w.click('#newp');
   await w.setInputFiles('#fs', FX('recording.mp4')); await w.waitForTimeout(1500); // a screen-recording style video used as the sound
