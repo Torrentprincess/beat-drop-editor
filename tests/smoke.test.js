@@ -121,8 +121,8 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === names.length, 'mixed clips came back');
   step = 'Mix box select all';
   const pool = () => w.evaluate(() => __bd.S.pool.map(x => ({ id: x.id, z: x.z, px: x.px, py: x.py })));
-  await w.click('#pool .pi >> nth=0'); await w.waitForTimeout(200);
-  ok(await w.evaluate(() => { const e = document.getElementById('pedit').getBoundingClientRect(), a = document.querySelector('aside').getBoundingClientRect(), t = document.getElementById('tlwrap').getBoundingClientRect(); return e.width > 200 && e.right <= a.left + 1 && e.bottom <= t.top + 1 && e.top >= 0; }), 'crop panel opens to the left of the side panel, above the timeline');
+  await w.click('#pool .pi >> nth=0'); await w.waitForTimeout(200); let pr = null;
+  ok(await w.evaluate(() => { const e = document.getElementById('pedit').getBoundingClientRect(), a = document.querySelector('aside').getBoundingClientRect(), t = document.getElementById('tlwrap').getBoundingClientRect(); return { ok: e.width > 200 && e.right <= a.left + 1 && e.bottom <= t.top + 1 && e.top >= 0, d: 'panel ' + [e.left, e.top, e.right, e.bottom].map(Math.round) + ' · side panel left ' + Math.round(a.left) + ' · timeline top ' + Math.round(t.top) + ' · window ' + innerWidth + 'x' + innerHeight }; }).then(r => { pr = r; return r.ok; }), 'crop panel opens to the left of the side panel, above the timeline (' + (pr && pr.d) + ')');
   await w.click('#pclose'); ok(await w.isHidden('#pedit'), 'the ✕ closes the crop panel');
   await w.click('#pool .pi >> nth=0'); ok(await w.isVisible('#pedit'), 'clicking a photo opens it again');
   await w.click('#pall'); await w.waitForTimeout(150);
