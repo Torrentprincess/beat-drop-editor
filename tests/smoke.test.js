@@ -32,14 +32,23 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('#newp');
   await w.setInputFiles('#fs', FX('beat.wav')); await w.waitForTimeout(1200);
   ok((await w.inputValue('#bpm')) !== '120.0', 'sound loaded and tempo detected (' + await w.inputValue('#bpm') + ' BPM)');
-  await w.setInputFiles('#fm', [FX('photo1.png'), FX('photo2.png'), FX('photo3.png')]); await w.waitForTimeout(1200);
-  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 3, '3 photos added');
+  await w.setInputFiles('#fm', [FX('photo1.png'), FX('photo2.png'), FX('photo3.png'), FX('photo1.png')]); await w.waitForTimeout(1500);
+  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 4, '4 photos added');
+  await w.uncheck('#kb'); // keep the slow photo zoom out of the group-zoom measurement
   await w.click('#every button[data-v="4"]'); await w.click('#sync');
   step = 'text + sticker';
   await w.click('#addt'); await w.fill('#ttext', 'smoke test caption'); await w.dispatchEvent('#ttext', 'input');
   await w.selectOption('#tfont', 'lilita'); await w.selectOption('#tanim', 'elastic');
   await w.setInputFiles('#fl', FX('sticker.json')); await w.waitForTimeout(400);
   ok(await w.evaluate(() => document.querySelectorAll('.txt').length) === 2, 'text and sticker added');
+  step = 'group zoom';
+  await w.click('.clip >> nth=1', { position: { x: 20, y: 20 } });
+  await w.click('.clip >> nth=2', { position: { x: 20, y: 20 }, modifiers: ['Control'] });
+  ok(await w.evaluate(() => document.querySelectorAll('.clip.msel').length) === 2, 'two clips selected with Ctrl+click');
+  await w.evaluate(() => { const z = document.querySelector('#cz'); z.dispatchEvent(new Event('pointerdown')); z.value = '1.2'; z.dispatchEvent(new Event('input')); });
+  await w.selectOption('#cmoa', '0.18'); await w.selectOption('#cmo', 'gzin'); await w.waitForTimeout(300);
+  await w.evaluate(() => { const b = document.querySelector('#play'); if (b.textContent !== '▶') b.click(); });
+  const span = await w.evaluate(() => { const els = [...document.querySelectorAll('.clip')].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left)); const pps = 70; return [1, 2].map(i => [parseFloat(els[i].style.left) / pps, (parseFloat(els[i].style.left) + parseFloat(els[i].style.width) + 2) / pps]); });
   step = 'transition + cards';
   ok(await w.evaluate(() => document.querySelectorAll('#ctr option').length) > 400, 'transition library loaded');
   ok(await w.evaluate(() => !!document.createElement('canvas').getContext('webgl')), 'WebGL available for transitions');
@@ -47,7 +56,7 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('.clip >> nth=0', { position: { x: 20, y: 20 } });
   await w.selectOption('#ctr', 'WhipPan'); await w.waitForTimeout(300); await w.evaluate(() => document.querySelector('#play').click()); // stop the preview
   await w.click('#cover'); await w.selectOption('#cfx', 'spin');
-  await w.click('.clip >> nth=2', { position: { x: 20, y: 20 } }); await w.click('#endc'); await w.selectOption('#cfx', 'fadeblack');
+  await w.click('.clip >> nth=3', { position: { x: 20, y: 20 } }); await w.click('#endc'); await w.selectOption('#cfx', 'fadeblack');
   await w.fill('#pname', 'Smoke test edit'); await w.dispatchEvent('#pname', 'input');
   step = 'export';
   await w.click('#exp');
@@ -65,6 +74,10 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   const raw = fs.readFileSync(out);
   ok(raw.indexOf('moov') < raw.indexOf('mdat'), 'fast-start (index before data)');
   ok(raw.indexOf('Lavc') < 0 && raw.indexOf('Lavf') < 0, 'no encoder tags left in the file');
+  // the circle in the photos must be visibly bigger late in the zoom group than early in it
+  const circleHeight = t => { const raw = execFileSync(ffmpeg, ['-v', 'error', '-ss', String(t), '-i', out, '-frames:v', '1', '-vf', 'scale=108:192,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 24 }); let n = 0; for (let y = 0; y < 192; y++) if (raw[y * 108 + 54] < 70) n++; return n; };
+  const early = circleHeight(span[0][0] + 0.45), late = circleHeight(span[1][1] - 0.4);
+  ok(late > early * 1.1, 'group zoom grows across both clips (circle ' + early + 'px → ' + late + 'px)');
   step = 'reopen';
   await w.evaluate(() => document.querySelector('#close').click());
   await w.click('#homeb'); await w.waitForTimeout(1500);
@@ -74,7 +87,9 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.locator('#plist .pcard', { hasText: 'Smoke test edit' }).locator('button[data-a=open]').click();
   await until(w, () => document.querySelector('#homev').hidden && document.querySelectorAll('.clip').length > 0, 20000);
   await w.waitForTimeout(800);
-  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 3, 'all 3 photos came back');
+  ok(await w.evaluate(() => document.querySelectorAll('.clip').length) === 4, 'all 4 photos came back');
+  await w.click('.clip >> nth=2', { position: { x: 20, y: 20 } });
+  ok((await w.inputValue('#cmo')) === 'gzin' && Math.abs(parseFloat(await w.inputValue('#cz')) - 1.2) < 0.01, 'group zoom and motion came back');
   ok(await w.evaluate(() => document.querySelectorAll('.txt').length) === 2, 'text and sticker came back');
   ok(await w.evaluate(() => document.querySelectorAll('.clip.hastr').length) === 1, 'transition came back');
   ok(await w.evaluate(() => document.querySelectorAll('.clip.cover').length === 1 && document.querySelectorAll('.clip.endc').length === 1), 'cover and end card came back');
