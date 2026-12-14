@@ -164,12 +164,12 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
     <section id="mixsec">
       <h2>Mix box</h2>
       <div id="pool" class="pool" title="Drop photos here"><p class="hint" id="pempty">Drop photos here, then let the mixer fill your video with them.</p></div>
-      <div class="row"><button id="padd">+ Add photos to the box</button><button id="pclear">Empty the box</button></div>
+      <div class="row"><button id="padd">+ Add photos to the box</button><button id="pall" title="Select every photo so one crop/zoom changes them all">Select all</button><button id="pclear">Empty the box</button></div>
       <div id="pedit" hidden>
         <canvas id="pcv" width="180" height="320"></canvas>
         <div class="kv"><label for="pz">Zoom</label><input id="pz" type="range" min="1" max="4" step="0.01" value="1"></div>
         <div class="row"><button id="preset">Reset crop</button><button id="prem">Remove from box</button></div>
-        <p class="hint">Drag the picture to position it and set the zoom. This crop is used every time the photo gets mixed in.</p>
+        <p class="hint" id="phint">Drag the picture to position it and set the zoom. This crop is used every time the photo gets mixed in.</p>
       </div>
       <div class="kv"><label for="pmode">How many</label><select id="pmode"><option value="fill">Fill the whole song</option><option value="count">Set a number</option></select></div>
       <div class="kv" id="pcountrow" hidden><label for="pcount">Clips</label><input id="pcount" type="number" min="1" max="500" value="12"></div>
@@ -235,7 +235,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .txt.stk{background:#ffd66b;color:#2b2105}#txtbox.stkmode .tonly{display:none}
 .clip em{display:none;position:absolute;right:14px;top:3px;font-style:normal;font-size:10px;font-weight:700;background:var(--mint);color:#0f2a22;border-radius:3px;padding:0 4px}.clip.hastr em{display:block}
 .pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;min-height:70px;border:2px dashed var(--line);border-radius:12px;padding:6px}.pool.dropok{border-color:var(--pink)}
-.pool .pi{aspect-ratio:9/16;background:#000 center/cover no-repeat;border-radius:6px;cursor:pointer;border:2px solid transparent;position:relative;padding:0;min-height:0}.pool .pi.on{border-color:var(--pink)}
+.pool .pi{aspect-ratio:9/16;background:#000 center/cover no-repeat;border-radius:6px;cursor:pointer;border:2px solid transparent;position:relative;padding:0;min-height:0}.pool .pi.on{border-color:var(--pink)}.pool .pi.msel{border-color:var(--butter)}.pool .pi.msel.on{border-color:var(--pink);box-shadow:0 0 0 2px var(--butter)}
 .pool .pi span{position:absolute;right:2px;bottom:2px;font-size:10px;background:#000b;border-radius:3px;padding:0 3px}.pool p{grid-column:1/-1;margin:0}
 #pedit{display:flex;flex-direction:column;gap:8px}#pedit[hidden]{display:none}#pcv{width:180px;height:320px;align-self:center;border-radius:10px;background:#000;touch-action:none;cursor:move}
 .clip.locked{background-blend-mode:normal}.clip.locked span::before{content:'🔒 '}.clip.locked i{display:none}.clip.locked{outline:2px dashed #ffffffaa;outline-offset:-4px;cursor:not-allowed}
@@ -364,7 +364,7 @@ const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<
 const W=1080,H=1920;
 const FONTS={lilita:['400','"Lilita One",sans-serif'],luckiest:['400','"Luckiest Guy",sans-serif'],bangers:['400','Bangers,sans-serif'],bebas:['400','"Bebas Neue",sans-serif'],montserrat:['900','Montserrat,sans-serif'],poppins:['900','Poppins,sans-serif'],archivo:['400','"Archivo Black",sans-serif'],baloo:['800','"Baloo 2",sans-serif'],righteous:['400','Righteous,sans-serif'],marker:['400','"Permanent Marker",cursive'],borsok:['400','Borsok,sans-serif'],u100:['100','Unique,sans-serif'],u200:['200','Unique,sans-serif'],u300:['300','Unique,sans-serif'],u400:['400','Unique,sans-serif'],u500:['500','Unique,sans-serif'],u600:['600','Unique,sans-serif'],u700:['700','Unique,sans-serif'],titan:['400','"Titan One",sans-serif'],sniglet:['800','Sniglet,sans-serif'],puff:['700','DynaPuff,sans-serif'],fredoka:['700','Fredoka,sans-serif'],sans:['700','"DM Sans",sans-serif'],anton:['400','Anton,Impact,sans-serif'],script:['400','Pacifico,cursive'],hand:['700','Caveat,cursive'],serif:['700','"Playfair Display",serif']};
 const FILT={none:'none',punchy:'contrast(1.22) saturate(1.45)',warm:'sepia(.25) saturate(1.3) hue-rotate(-8deg)',cool:'saturate(1.1) hue-rotate(14deg) brightness(1.03)',vintage:'sepia(.45) contrast(.9) brightness(1.08) saturate(.8)',dreamy:'brightness(1.1) saturate(1.25) contrast(.92)',bw:'grayscale(1) contrast(1.12)'};
-const S={pool:[],psel:null,soft:false,audio:null,segs:[],asel:null,msel:new Set(),div:1,endc:null,noFx:false,bpm:120,period:.5,phase:0,downIdx:0,clips:[],texts:[],lmode:'clips',lcust:30,pps:70,t:0,playing:false,sel:null,tsel:null,every:2,pulse:true,kb:true,shake:false,flash:false,safe:true,exporting:false,drag:null,cover:null,projId:null,projName:'Untitled edit',created:0,fillTarget:null};
+const S={pool:[],psel:null,pmsel:new Set(),soft:false,audio:null,segs:[],asel:null,msel:new Set(),div:1,endc:null,noFx:false,bpm:120,period:.5,phase:0,downIdx:0,clips:[],texts:[],lmode:'clips',lcust:30,pps:70,t:0,playing:false,sel:null,tsel:null,every:2,pulse:true,kb:true,shake:false,flash:false,safe:true,exporting:false,drag:null,cover:null,projId:null,projName:'Untitled edit',created:0,fillTarget:null};
 let ctx,master,recDest,src=null,startAt=0,nid=1,hist=[],dl=null,idb=null,lastSig='',lastThumb=null,saving=false;
 const MEDIA=new Map(),savedMedia=new Set(),keepMedia=(id,m)=>{MEDIA.set(id,m);if(idb&&!savedMedia.has(id)){savedMedia.add(id);dbPut('media',{id,...m}).catch(()=>savedMedia.delete(id))}},newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const cv=$('#cv');let g=cv.getContext('2d',{willReadFrequently:!!window.bd});const tl=$('#tl'),inner=$('#inner'),grid=$('#grid'),gg=grid.getContext('2d'),vlane=$('#vlane'),alane=$('#alane'),xlane=$('#xlane');
@@ -1169,23 +1169,31 @@ $('#cmo').onchange=setMotion;$('#cmoa').onchange=()=>{if($('#cmo').value)setMoti
 async function addToPool(files){let n=0;for(const f of files){if(!/^image\//.test(f.type)&&!isVid(f))continue;try{const vf=isVid(f)?await prepVideo(f):f;const c=await makeClip(vf,f.name);Object.assign(c,{start:0,dur:1});S.pool.push(c);if(!S.psel)S.psel=c.id;n++}catch(e){toast("Couldn't open "+f.name)}}
   renderPool();if(n)toast(n+' photo'+(n>1?'s':'')+' added to the Mix box ('+S.pool.length+' total)')}
 function renderPool(){const box=$('#pool');box.querySelectorAll('.pi').forEach(e=>e.remove());$('#pempty').hidden=!!S.pool.length;
-  for(const it of S.pool){const b=document.createElement('button');b.className='pi'+(it.id===S.psel?' on':'');b.dataset.id=it.id;b.title=it.name;b.style.backgroundImage='url("'+it.thumb+'")';
+  for(const it of S.pool){const b=document.createElement('button');b.className='pi'+(it.id===S.psel?' on':'')+(S.pmsel.size>1&&S.pmsel.has(it.id)?' msel':'');b.dataset.id=it.id;b.title=it.name;b.style.backgroundImage='url("'+it.thumb+'")';
     if(it.z>1.01){const sp=document.createElement('span');sp.textContent=it.z.toFixed(1)+'×';b.appendChild(sp)}box.appendChild(b)}
   drawPool()}
 const pSel=()=>S.pool.find(x=>x.id===S.psel);
-function drawPool(){const it=pSel();$('#pedit').hidden=!it;if(!it)return;$('#pz').value=it.z;const pc=$('#pcv'),x=pc.getContext('2d'),k=pc.width/W,[sw,sh]=srcSize(it);
+// a Mix-box photo's crop is shared with every copy of it on the timeline (locked clips stay as they are)
+function poolSync(T){let n=0;for(const it of T)for(const c of S.clips)if(c.mediaId&&c.mediaId===it.mediaId&&!c.lk){c.px=it.px;c.py=it.py;c.z=it.z;c.fit=it.fit;clampCrop(c);n++}if(n){dirty=true;draw()}return n}
+const pTargets=()=>{const it=pSel();if(!it)return[];return S.pmsel.size>1&&S.pmsel.has(it.id)?S.pool.filter(x=>S.pmsel.has(x.id)):[it]};
+function drawPool(){const it=pSel();$('#pedit').hidden=!it;if(!it)return;const nT=pTargets().length;$('#phint').textContent=nT>1?'Editing '+nT+' photos at once: dragging, zoom and Reset change all of them, each keeping its own framing. Click one photo on its own to fine-tune just that one.':'Drag the picture to position it and set the zoom. The crop applies to every copy of this photo on the timeline (not locked ones) and to future mixes. Ctrl+click, Shift+click or Select all to crop several at once.';$('#prem').textContent=nT>1?'Remove '+nT+' from box':'Remove from box';$('#pall').textContent=S.pmsel.size>1&&S.pmsel.size===S.pool.length?'Select none':'Select all';$('#pz').value=it.z;const pc=$('#pcv'),x=pc.getContext('2d'),k=pc.width/W,[sw,sh]=srcSize(it);
   x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,pc.width,pc.height);if(!sw)return;clampCrop(it);
   const base=Math.max(W/sw,H/sh),sc=base*it.z,dw=sw*sc,dh=sh*sc;x.setTransform(k,0,0,k,0,0);x.drawImage(it.el,W/2+it.px*W-dw/2,H/2+it.py*H-dh/2,dw,dh);x.setTransform(1,0,0,1,0,0)}
-$('#pool').addEventListener('click',e=>{const b=e.target.closest('.pi');if(!b)return;S.psel=+b.dataset.id;renderPool()});
+$('#pool').addEventListener('click',e=>{const b=e.target.closest('.pi');if(!b)return;const id=+b.dataset.id;
+  if(e.ctrlKey||e.metaKey){if(S.psel!=null&&!S.pmsel.size)S.pmsel.add(S.psel);if(S.pmsel.has(id)&&S.pmsel.size>1){S.pmsel.delete(id);if(S.psel===id)S.psel=[...S.pmsel][0]}else{S.pmsel.add(id);S.psel=id}}
+  else if(e.shiftKey&&S.psel!=null){const a=S.pool.findIndex(x=>x.id===S.psel),z=S.pool.findIndex(x=>x.id===id);if(!S.pmsel.size)S.pmsel.add(S.psel);for(let i=Math.min(a,z);i<=Math.max(a,z);i++)S.pmsel.add(S.pool[i].id);S.psel=id}
+  else{S.pmsel.clear();S.psel=id}
+  renderPool()});
+$('#pall').onclick=()=>{if(!S.pool.length)return;if(S.pmsel.size>1&&S.pmsel.size===S.pool.length){S.pmsel.clear()}else{S.pool.forEach(x=>S.pmsel.add(x.id));if(!pSel())S.psel=S.pool[0].id}renderPool()};
 $('#padd').onclick=()=>$('#fp').click();$('#fp').onchange=e=>{addToPool([...e.target.files]);e.target.value=''};
 $('#pclear').onclick=()=>{if(!S.pool.length)return;if(!$('#pclear').dataset.armed){$('#pclear').dataset.armed=1;$('#pclear').textContent='Sure? Empty it';setTimeout(()=>{delete $('#pclear').dataset.armed;$('#pclear').textContent='Empty the box'},3000);return}
   delete $('#pclear').dataset.armed;$('#pclear').textContent='Empty the box';S.pool=[];S.psel=null;renderPool()};
-$('#prem').onclick=()=>{const it=pSel();if(!it)return;S.pool=S.pool.filter(x=>x!==it);S.psel=S.pool[0]?S.pool[0].id:null;renderPool()};
-$('#preset').onclick=()=>{const it=pSel();if(!it)return;it.px=it.py=0;it.z=1;renderPool()};
-$('#pz').oninput=e=>{const it=pSel();if(!it)return;it.z=+e.target.value;clampCrop(it);drawPool();clearTimeout(drawPool.h);drawPool.h=setTimeout(renderPool,250)};
-{const pc=$('#pcv');pc.addEventListener('pointerdown',e=>{const it=pSel();if(!it)return;const r=pc.getBoundingClientRect(),k=W/r.width,x0=e.clientX,y0=e.clientY,ox=it.px,oy=it.py;
-    drag(pc,e,ev=>{it.px=ox+(ev.clientX-x0)*k/W;it.py=oy+(ev.clientY-y0)*k/H;clampCrop(it);drawPool()})});
-  pc.addEventListener('wheel',e=>{const it=pSel();if(!it)return;e.preventDefault();it.z*=e.deltaY<0?1.05:.95;clampCrop(it);drawPool();clearTimeout(drawPool.h);drawPool.h=setTimeout(renderPool,250)},{passive:false})}
+$('#prem').onclick=()=>{const T=pTargets();if(!T.length)return;S.pool=S.pool.filter(x=>!T.includes(x));S.pmsel.clear();S.psel=S.pool[0]?S.pool[0].id:null;renderPool()};
+$('#preset').onclick=()=>{const T=pTargets();if(!T.length)return;snap();for(const it of T){it.px=it.py=0;it.z=1}poolSync(T);renderPool()};
+$('#pz').addEventListener('pointerdown',()=>snap());$('#pz').oninput=e=>{const T=pTargets();if(!T.length)return;for(const it of T){it.z=+e.target.value;clampCrop(it)}poolSync(T);drawPool();clearTimeout(drawPool.h);drawPool.h=setTimeout(renderPool,250)};
+{const pc=$('#pcv');pc.addEventListener('pointerdown',e=>{const T=pTargets();if(!T.length)return;const r=pc.getBoundingClientRect(),k=W/r.width,x0=e.clientX,y0=e.clientY,o=T.map(it=>[it.px,it.py]);snap();
+    drag(pc,e,ev=>{T.forEach((it,i)=>{it.px=o[i][0]+(ev.clientX-x0)*k/W;it.py=o[i][1]+(ev.clientY-y0)*k/H;clampCrop(it)});poolSync(T);drawPool()},()=>{if(T.length>1)renderPool()})});
+  pc.addEventListener('wheel',e=>{const T=pTargets();if(!T.length)return;e.preventDefault();if(!pc.wz){snap();pc.wz=1}clearTimeout(pc.wt);pc.wt=setTimeout(()=>pc.wz=0,500);for(const it of T){it.z*=e.deltaY<0?1.05:.95;clampCrop(it)}poolSync(T);drawPool();clearTimeout(drawPool.h);drawPool.h=setTimeout(renderPool,250)},{passive:false})}
 $('#pmode').onchange=e=>{$('#pcountrow').hidden=e.target.value!=='count'};
 function evenMix(ids,n){const out=[];let last=null;
   while(out.length<n){const round=ids.slice();for(let i=round.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[round[i],round[j]]=[round[j],round[i]]}
@@ -1300,7 +1308,7 @@ addEventListener('pagehide',quickSave);addEventListener('beforeunload',quickSave
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')quickSave()});
 function syncUI(){for(const k of['pulse','kb','shake','soft','flash'])$('#'+k).checked=S[k];setEvery(S.every);setDiv(S.div||1);$('#lmode').value=S.lmode;$('#lcust').value=S.lcust;$('#pname').value=S.projName}
 function resetEditor(){pause();Object.assign(S,{pool:[],psel:null,clips:[],texts:[],audio:null,cover:null,endc:null,sel:null,tsel:null,t:0,segs:[],asel:null,div:1,lmode:'clips',lcust:30,every:2,pulse:true,kb:true,shake:false,soft:false,flash:false});
-  S.msel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);renderPool();$('#saved').textContent='';$('#mdone').classList.remove('on');
+  S.msel.clear();S.pmsel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);renderPool();$('#saved').textContent='';$('#mdone').classList.remove('on');
   $('#sname').textContent='No sound yet. Drop your saved Instagram audio or reel (mp3, m4a, wav or mp4) onto the purple lane.';$('#sname').classList.add('hint')}
 async function newProject(){while(savingP)await savingP;await saveNow(false);resetEditor();S.projId=newId();S.projName='Untitled edit';S.created=Date.now();syncUI();showHome(false);renderTL();draw()}
 async function openProject(p,asTemplate){
@@ -1434,10 +1442,10 @@ async function selfTest(){
   await step('Re-cut only the selected clips',async()=>{layout();const sel=S.clips.slice(1,4),s0=sel[0].start,e0=sel[2].start+sel[2].dur,rest=S.clips.filter(c=>!sel.includes(c)).map(c=>c.dur);
     S.msel.clear();sel.forEach(c=>S.msel.add(c.id));S.sel=sel[0].id;sel[1].dur+=.07;sel[2].dur-=.07;fitSelected();layout();
     need(near(sel[0].start,s0,1e-3)&&near(sel[2].start+sel[2].dur,e0,1e-3),'the selection changed its overall length');need(S.clips.filter(c=>!sel.includes(c)).every((c,i)=>near(c.dur,rest[i],1e-6)),'clips outside the selection changed');return 'OK'});
-  await step('Mix box',async()=>{await addToPool([await stPhoto(7,'mix-a.png'),await stPhoto(8,'mix-b.png')]);need(S.pool.length===2,'Mix box has '+S.pool.length+' photos, expected 2');
+  await step('Mix box',async()=>{await addToPool([await stPhoto(7,'mix-a.png'),await stPhoto(8,'mix-b.png')]);need(S.pool.length===2,'Mix box has '+S.pool.length+' photos, expected 2');S.psel=S.pool[0].id;$('#pall').onclick();need(pTargets().length===2,'Select all in the Mix box did not select every photo');$('#pz').value=1.4;$('#pz').oninput({target:$('#pz')});need(S.pool.every(x=>near(x.z,1.4,1e-6)),'zoom did not change every selected Mix-box photo');$('#preset').onclick();S.pmsel.clear();
     const sel=S.clips.slice(3,5),others=S.clips.filter(c=>!sel.includes(c)).map(c=>c.name);S.msel.clear();sel.forEach(c=>S.msel.add(c.id));S.sel=sel[0].id;mixIn();
     need(sel.every(c=>/^mix-/.test(c.name)),'Mix did not fill the selected clips');need(S.clips.filter(c=>!sel.includes(c)).every((c,i)=>c.name===others[i]),'Mix changed clips outside the selection');
-    S.msel.clear();mixIn();need(S.clips.some(c=>/^mix-/.test(c.name))&&S.clips.length>1,'a full Mix made no clips');return S.clips.length+' clips after a full mix'});
+    S.msel.clear();mixIn();need(S.clips.some(c=>/^mix-/.test(c.name))&&S.clips.length>1,'a full Mix made no clips');S.pmsel.clear();S.psel=S.pool[0].id;$('#pz').value=1.6;$('#pz').oninput({target:$('#pz')});const cp=S.clips.filter(c=>c.mediaId===S.pool[0].mediaId);need(cp.length&&cp.every(c=>near(c.z,1.6,1e-6)),'a Mix-box crop did not reach that photo on the timeline');return S.clips.length+' clips after a full mix'});
   await step('Save and reopen',async()=>{S.projName='Self-check';for(let i=0;i<4&&(S.loading||savingP);i++)await wait(100);await saveNow(true);
     const p=await dbGet('projects',S.projId);need(p,'the edit was not saved');const n=S.clips.length;await openProject(p,false);for(let i=0;i<200&&S.loading;i++)await wait(100);
     need(!S.loading,'reopening never finished');need(S.clips.length===n,'reopened with '+S.clips.length+' clips, expected '+n);need(S.audio,'the sound did not come back');need(S.texts.length===1,'the text did not come back');
