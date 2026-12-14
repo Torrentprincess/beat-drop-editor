@@ -293,6 +293,18 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
   <p class="hint" id="donemsg"></p>
   <div class="row"><button id="save" class="go">Save video</button><button id="savecov">Save cover image</button><button id="close">Close</button></div>
 </div></div>
+<style>#mst .card{width:min(620px,100%);max-height:90vh;overflow:auto}#stres{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}#stres li{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14.5px}#stres li span{color:var(--dim);display:block;overflow-wrap:anywhere}#stres li.y b{color:var(--mint)}#stres li.n b{color:#ff8a8a}#stres li.w b{color:var(--butter)}#stout[hidden]{display:none!important}</style>
+<div class="modal" id="mst"><div class="card">
+  <h3>Self-check</h3>
+  <p class="hint" id="ststat"></p>
+  <ul id="stres"></ul>
+  <div id="stout" class="col" style="display:flex;flex-direction:column;gap:8px" hidden>
+    <textarea id="stnote" placeholder="Anything weird you noticed? (optional: e.g. 'crop jumps when I drag two clips')" aria-label="What went wrong"></textarea>
+    <div class="row"><button id="stsend" class="go">Send report to Claude</button><button id="stcopy">Copy report</button><button id="stsave">Save report…</button></div>
+    <p class="hint">"Send" opens a pre-filled report on your GitHub repo: press Create there, then tell Claude "check the reports". Or just paste the copied report into the chat.</p>
+  </div>
+  <div class="row"><button id="strun" class="go">Run self-check</button><button id="stclose">Close</button></div>
+</div></div>
 <div class="modal" id="mtpl"><div class="card">
   <h3>Save as template</h3>
   <p class="hint">Keeps the sound, beat grid, clip timing, filters, text, effects and cover spot. Clip slots open empty so you can drop new photos in.</p>
@@ -317,7 +329,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 </style>
 <div id="homev">
   <div class="hwrap">
-    <div class="hhead"><h1>Beat <b>drop</b></h1><span id="ver" class="hint" hidden></span><span class="sp"></span><button id="inst" hidden></button><button id="upd" hidden>Check for updates</button><button id="newp" class="go">+ New edit</button></div>
+    <div class="hhead"><h1>Beat <b>drop</b></h1><span id="ver" class="hint" hidden></span><span class="sp"></span><button id="inst" hidden></button><button id="upd" hidden>Check for updates</button><button id="stbtn" hidden title="Test every core feature and make a report">🩺 Self-check</button><button id="newp" class="go">+ New edit</button></div>
     <div id="updbox" hidden>
       <p id="updmsg"></p>
       <div id="updprog" hidden><div></div></div>
@@ -362,7 +374,7 @@ if(window.bd){dl={save:async({filename,data})=>{const buf=data instanceof Blob?n
 else(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}})();
 Object.values(FONTS).forEach(([w,f])=>{try{document.fonts.load(w+' 40px '+f)}catch(e){}});
 
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3400)}
+function toast(m){toast.last=m;const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3400)}
 function ac(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.connect(ctx.destination);recDest=ctx.createMediaStreamDestination();master.connect(recDest)}if(ctx.state==='suspended')ctx.resume();return ctx}
 
 /* ---------- beat grid ---------- */
@@ -1384,7 +1396,82 @@ if(U)(async()=>{
 })();
 
 setGrid(120,0);S.projId=newId();S.created=Date.now();renderTL();requestAnimationFrame(tick);
-openDB().then(d=>{idb=d;renderHome()});
+
+/* ---------- self-check: runs every core function on a throwaway edit, in a hidden window ---------- */
+const ST=/[?&]selftest=1/.test(location.search);
+function beatWav(bpm,secs){const sr=44100,n=sr*secs,a=new Float32Array(n),p=60/bpm;
+  for(let k=0;k*p<secs;k++){const s=Math.round(k*p*sr);for(let i=0;i<sr*.14&&s+i<n;i++){const t=i/sr;a[s+i]+=Math.sin(2*Math.PI*(55+90*Math.exp(-t*30))*t)*Math.exp(-t*22)*.9}
+    const h=Math.round((k+.5)*p*sr);for(let i=0;i<sr*.03&&h+i<n;i++)a[h+i]+=(Math.random()*2-1)*Math.exp(-i/sr*120)*.18}
+  return new Blob([toWav({length:n,sampleRate:sr,getChannelData:()=>a})],{type:'audio/wav'})}
+async function stPhoto(i,name){const c=new OffscreenCanvas(1080,1350),x=c.getContext('2d'),hue=i*67%360;x.fillStyle='hsl('+hue+' 70% 55%)';x.fillRect(0,0,1080,1350);
+  x.fillStyle='hsl('+(hue+180)+' 70% 40%)';x.beginPath();x.arc(540,675,300,0,7);x.fill();return new File([await c.convertToBlob({type:'image/png'})],name,{type:'image/png'})}
+async function selfTest(){
+  const R=[],T0=performance.now(),errs=[];addEventListener('error',e=>errs.push(String(e.message)));addEventListener('unhandledrejection',e=>errs.push(String(e.reason&&e.reason.stack||e.reason)));
+  const need=(c,m)=>{if(!c)throw new Error(m)},near=(a,b,t)=>Math.abs(a-b)<=t,wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const step=async(name,fn,timeout=60000)=>{const s=performance.now();try{window.bd.stProgress({name,n:R.length})}catch(e){}
+    try{let d=await Promise.race([fn(),new Promise((_,no)=>setTimeout(()=>no(new Error('timed out after '+timeout/1000+' s')),timeout))]);
+      const warn=d&&d.warn;R.push({name,ok:true,warn:warn||'',detail:warn?'':String(d||''),ms:Math.round(performance.now()-s)})}
+    catch(e){R.push({name,ok:false,detail:(String(e&&e.message||e)+(toast.last?' · last message on screen: "'+toast.last+'"':'')).slice(0,700),stack:String(e&&e.stack||'').split('\n').slice(1,4).join(' | ').slice(0,400),ms:Math.round(performance.now()-s)})}};
+  await step('Saving edits (storage)',async()=>{need(idb,"the app's storage didn't open");await dbPut('projects',{id:'__st',data:{}});need(await dbGet('projects','__st'),'wrote a test record but could not read it back');await dbDel('projects','__st');return 'OK'});
+  await step('Fonts',async()=>{const fams=['Titan One','Lilita One','Luckiest Guy','Bebas Neue','Montserrat','Poppins','Pacifico','Bangers'],bad=[];
+    for(const f of fams){try{await document.fonts.load('60px "'+f+'"')}catch(e){}if(![...document.fonts].some(x=>x.family.replace(/["']/g,'')===f&&x.status==='loaded'))bad.push(f)}
+    need(!bad.length,'these fonts did not load: '+bad.join(', '));return fams.length+' fonts loaded'});
+  await step('New edit',async()=>{await newProject();need(S.projId,'could not start a new edit');return 'OK'});
+  await step('Sound and beat detection',async()=>{await loadAudio(new File([beatWav(120,12)],'selfcheck-beat.wav',{type:'audio/wav'}),{quiet:true});need(S.audio,"couldn't read the test sound");
+    const r=S.bpm/120;need([.5,1,2].some(k=>Math.abs(r-k)<.03*k),'heard '+S.bpm.toFixed(1)+' BPM in a 120 BPM test beat');return S.bpm.toFixed(1)+' BPM'});
+  await step('Adding photos',async()=>{const fs=[];for(let i=0;i<6;i++)fs.push(await stPhoto(i,'test-photo-'+(i+1)+'.png'));await addMedia(fs);
+    need(S.clips.length===6,'added 6 test photos, timeline has '+S.clips.length);need(S.clips.every(c=>c.el&&c.thumb),'a photo has no picture or thumbnail');return '6 photos'});
+  await step('Auto-sync to the beat',async()=>{setEvery(1);autoSync();layout();const off=S.clips.slice(1,-1).filter(c=>!near(c.dur,S.period,.02)),e1=S.clips[0].start+S.clips[0].dur;need(near(snapT(e1),e1,.01),'the first cut is not on a beat');
+    need(!off.length,off.length+' clips are not 1 beat long ('+S.clips.map(c=>(c.dur/S.period).toFixed(2)).join(', ')+' beats)');return 'every clip on the beat'});
+  await step('Preview drawing',async()=>{const c=S.clips[1];seek(c.start+.05);draw();const p=g.getImageData(W/2,H/2,1,1).data;need(p[0]+p[1]+p[2]>60,'the preview came out black');return 'OK'});
+  await step('Text',async()=>{addText();need(S.texts.length===1,'text was not added');const x=S.texts[0];x.text='Self check';seek(x.start+.3);draw();return 'OK'});
+  await step('Transitions',async()=>{const o=[...$('#ctr').options].find(o=>o.value);need(o,'no transitions in the list');const a=S.clips[0];a.tr={n:o.value,b:.5};layout();seek(a.start+a.dur-.05);draw();
+    const ok=!!glInit();a.tr=null;return ok?'WebGL OK ('+o.value+')':{warn:'This PC has no WebGL, so fancy transitions fall back to a plain crossfade'}});
+  await step('Lock',async()=>{const c=S.clips[2],d=c.dur;c.lk=true;setEvery(2);autoSync();layout();need(near(c.dur,d,1e-6),'a locked clip changed length during Auto-sync');
+    const i=S.clips.indexOf(c);shuffleClips();need(S.clips.indexOf(c)===i,'a locked clip moved during Shuffle');c.lk=false;setEvery(1);autoSync();return 'OK'});
+  await step('Group (Ctrl+G), group crop and zoom',async()=>{const[a,b]=[S.clips[1],S.clips[2]];S.msel.clear();S.msel.add(a.id);S.msel.add(b.id);S.sel=a.id;groupSel();
+    need(a.g&&a.g===b.g,'grouping did not stick');need(grpOf(a).length===2,'group crop/zoom would only change one clip');return 'OK'});
+  await step('Re-cut only the selected clips',async()=>{layout();const sel=S.clips.slice(1,4),s0=sel[0].start,e0=sel[2].start+sel[2].dur,rest=S.clips.filter(c=>!sel.includes(c)).map(c=>c.dur);
+    S.msel.clear();sel.forEach(c=>S.msel.add(c.id));S.sel=sel[0].id;sel[1].dur+=.07;sel[2].dur-=.07;fitSelected();layout();
+    need(near(sel[0].start,s0,1e-3)&&near(sel[2].start+sel[2].dur,e0,1e-3),'the selection changed its overall length');need(S.clips.filter(c=>!sel.includes(c)).every((c,i)=>near(c.dur,rest[i],1e-6)),'clips outside the selection changed');return 'OK'});
+  await step('Mix box',async()=>{await addToPool([await stPhoto(7,'mix-a.png'),await stPhoto(8,'mix-b.png')]);need(S.pool.length===2,'Mix box has '+S.pool.length+' photos, expected 2');
+    const sel=S.clips.slice(3,5),others=S.clips.filter(c=>!sel.includes(c)).map(c=>c.name);S.msel.clear();sel.forEach(c=>S.msel.add(c.id));S.sel=sel[0].id;mixIn();
+    need(sel.every(c=>/^mix-/.test(c.name)),'Mix did not fill the selected clips');need(S.clips.filter(c=>!sel.includes(c)).every((c,i)=>c.name===others[i]),'Mix changed clips outside the selection');
+    S.msel.clear();mixIn();need(S.clips.some(c=>/^mix-/.test(c.name))&&S.clips.length>1,'a full Mix made no clips');return S.clips.length+' clips after a full mix'});
+  await step('Save and reopen',async()=>{S.projName='Self-check';for(let i=0;i<4&&(S.loading||savingP);i++)await wait(100);await saveNow(true);
+    const p=await dbGet('projects',S.projId);need(p,'the edit was not saved');const n=S.clips.length;await openProject(p,false);for(let i=0;i<200&&S.loading;i++)await wait(100);
+    need(!S.loading,'reopening never finished');need(S.clips.length===n,'reopened with '+S.clips.length+' clips, expected '+n);need(S.audio,'the sound did not come back');need(S.texts.length===1,'the text did not come back');
+    need(S.clips.every(c=>c.el),'a photo did not come back');return n+' clips came back'},90000);
+  await step('Phone video (.mov) conversion',async()=>{need(window.bd&&window.bd.stMakeMov,'not available outside the desktop app');const pth=await window.bd.stMakeMov();
+    const r=await window.bd.videoPrep(pth);need(r&&r.converted,'the test .mov was not converted');const c=await makeClip(new File([r.data],'selfcheck.mp4',{type:'video/mp4'}),'selfcheck.mp4');
+    need(c.type==='video'&&c.nat>.5,'the converted video would not play');c.el.removeAttribute('src');return 'converted ('+r.reasons.join(', ')+')'},120000);
+  await step('Export to Instagram MP4',async()=>{S.lmode='custom';S.lcust=2;let got=null;const sd=showDone;showDone=b=>{got=b};try{await exportFF()}finally{showDone=sd}
+    need(got,'the export made no file');const info=await window.bd.stProbe(new Uint8Array(await got.arrayBuffer()));
+    need(/Video: h264/.test(info),'video is not H.264');need(/1080x1920/.test(info),'video is not 1080x1920');need(/Audio: aac/.test(info),'no AAC sound in the file');
+    const m=info.match(/Duration: (\d+):(\d+):([\d.]+)/),d=m?+m[2]*60+ +m[3]:0;need(near(d,2,.15),'video is '+d.toFixed(2)+' s long, expected 2 s');return Math.round(got.size/1024)+' KB, H.264 + AAC, 1080x1920'},180000);
+  await step('No hidden errors',async()=>{need(!errs.length,errs.length+' error(s) while checking: '+errs.slice(0,3).join(' | '));return 'none'});
+  return{results:R,ms:Math.round(performance.now()-T0)}}
+
+/* error log + self-check window on the home screen */
+if(window.bd&&window.bd.logError){addEventListener('error',e=>window.bd.logError((e.message||'error')+' @ '+(e.filename||'').split('/').pop()+':'+e.lineno+(e.error&&e.error.stack?' | '+String(e.error.stack).split('\n').slice(1,3).join(' '):'')));
+  addEventListener('unhandledrejection',e=>window.bd.logError('unhandled: '+String(e.reason&&e.reason.stack||e.reason).slice(0,500)))}
+let stReport='',stFailed=0;
+if(window.bd&&window.bd.stRun){$('#stbtn').hidden=false;
+  $('#stbtn').onclick=()=>{$('#mst').classList.add('on');$('#stres').innerHTML='';$('#stout').hidden=true;$('#strun').disabled=false;$('#ststat').textContent='Tests every core feature (sound, beats, photos, auto-sync, lock, groups, Mix box, text, transitions, saving, phone videos and export) on a throwaway test edit. Your own edits are never touched. Takes about a minute.'};
+  $('#stclose').onclick=()=>$('#mst').classList.remove('on');
+  window.bd.onSt(v=>{if(v.type==='progress')$('#ststat').textContent='Checking: '+v.name+'… ('+(v.n+1)+')'});
+  const show=r=>{stReport=r.report;stFailed=r.failed;$('#stres').innerHTML=r.results.map(x=>'<li class="'+(x.ok?x.warn?'w':'y':'n')+'"><b>'+(x.ok?x.warn?'⚠':'✓':'✗')+' '+esc(x.name)+'</b> <span>'+esc(x.ok?x.warn||x.detail:x.detail)+'</span></li>').join('');
+    $('#ststat').textContent=r.failed?r.failed+' of '+r.results.length+' checks failed. Send the report to Claude so it can be fixed.':'All '+r.results.length+' checks passed'+(r.results.some(x=>x.warn)?' (with a note)':'')+'. If something still looks wrong, describe it below and send the report anyway.';
+    $('#stout').hidden=false};
+  $('#strun').onclick=async()=>{$('#strun').disabled=true;$('#stres').innerHTML='';$('#stout').hidden=true;$('#ststat').textContent='Starting…';
+    try{show(await window.bd.stRun())}catch(e){$('#ststat').textContent='The self-check itself crashed: '+String(e&&e.message||e).slice(0,200);stReport='Self-check crashed: '+String(e&&e.stack||e);stFailed=1;$('#stout').hidden=false}
+    $('#strun').disabled=false};
+  const full=()=>stReport+($('#stnote').value.trim()?'\n\n## What Belle noticed\n'+$('#stnote').value.trim():'');
+  $('#stcopy').onclick=async()=>{await window.bd.upd.copy(full());toast('Report copied. Paste it into your chat with Claude.')};
+  $('#stsend').onclick=async()=>{await window.bd.upd.copy(full());await window.bd.stIssue(stFailed?'Self-check: '+stFailed+' failed':($('#stnote').value.trim()?'Problem report':'Self-check report'),full());toast('Opened the report on GitHub. Press "Create" there and tell Claude to check the reports. (It is also copied.)')};
+  $('#stsave').onclick=()=>window.bd.saveBuffer('beat-drop-report.md',new TextEncoder().encode(full()))}
+
+openDB().then(async d=>{idb=d;if(ST){let r;try{r=await selfTest()}catch(e){r={results:[{name:'Self-check runner',ok:false,detail:String(e&&e.stack||e).slice(0,700)}],ms:0}}window.bd.stDone(r);return}renderHome()});
 }
 </script>
 </body>

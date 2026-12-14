@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: release
@@ -26,8 +27,47 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Smoke test (blocks the release if anything is broken)
-        run: npm test
-        timeout-minutes: 10
+        id: test
+        shell: bash
+        env:
+          BD_ARTIFACTS: test-artifacts
+        run: |
+          set -o pipefail
+          mkdir -p test-artifacts
+          npm test 2>&1 | tee test-artifacts/test-output.txt
+        timeout-minutes: 15
+      - name: Keep the failure screenshot and log
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure
+          path: test-artifacts
+      - name: File a report so it can be fixed
+        if: failure() && steps.test.outcome == 'failure'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          RUN="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          FAIL=$(grep -m1 'FAIL at step' test-artifacts/test-output.txt || echo 'test run failed')
+          {
+            echo "The release test failed, so **no update was published** (the last good version stays live)."
+            echo
+            echo "- Commit: ${{ github.sha }} — $(printf %s "$COMMIT_MSG" | head -n1)"
+            echo "- Run (screenshot under Artifacts): $RUN"
+            echo
+            echo '## Where it broke'
+            echo '```'
+            echo "$FAIL"
+            echo '```'
+            echo '## Last 60 lines of the test'
+            echo '```'
+            tail -n 60 test-artifacts/test-output.txt
+            echo '```'
+          } > report.md
+          gh label create report --color d93f0b --description "Test failures and self-check reports" --force || true
+          gh issue create --title "Release test failed: ${FAIL:0:90}" --label report --body-file report.md
       - name: Set version (major.minor from package.json, patch = build number)
         shell: pwsh
         run: |

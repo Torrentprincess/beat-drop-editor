@@ -239,3 +239,76 @@ ipcMain.handle('upd-install', () => {
 ipcMain.handle('upd-open', () => shell.openExternal(releaseUrl));
 ipcMain.handle('upd-log', () => { try { return fs.readFileSync(logFile(), 'utf8').slice(-4000); } catch (e) { return 'No update log yet.'; } });
 ipcMain.handle('copy-text', (_e, t) => { require('electron').clipboard.writeText(String(t)); return true; });
+
+// ---------- error log: anything that goes wrong is written down so it can be reported ----------
+const errFile = () => path.join(app.getPath('userData'), 'errors.log');
+function elog(where, msg) {
+  try {
+    fs.appendFileSync(errFile(), new Date().toISOString() + ' [' + where + '] ' + String(msg).replace(/\s+/g, ' ').slice(0, 2000) + '\n');
+    const st = fs.statSync(errFile()); if (st.size > 300000) fs.writeFileSync(errFile(), fs.readFileSync(errFile(), 'utf8').slice(-150000));
+  } catch (e) {}
+}
+const tail = (f, n) => { try { return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).slice(-n).join('\n'); } catch (e) { return ''; } };
+ipcMain.on('log-error', (_e, m) => elog('editor', m));
+process.on('uncaughtException', e => elog('main', e && e.stack || e));
+process.on('unhandledRejection', e => elog('main', e && e.stack || e));
+app.on('render-process-gone', (_e, _w, d) => elog('crash', 'editor window crashed: ' + d.reason + ' (exit ' + d.exitCode + ')'));
+app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') elog('crash', d.type + ' process gone: ' + d.reason); });
+
+// ---------- self-check: runs every core feature in a hidden, throwaway window and writes a report ----------
+let stJob = null;
+ipcMain.on('st-progress', (_e, v) => { if (stJob) stJob.owner.send('st-event', { type: 'progress', ...v }); });
+ipcMain.on('st-done', (_e, r) => { if (stJob) stJob.finish(r); });
+ipcMain.handle('st-probe', async (_e, buf) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdrop-st-')), f = path.join(dir, 'out.mp4');
+  fs.writeFileSync(f, Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength));
+  try { return await ffInfo(f); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+ipcMain.handle('st-make-mov', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beatdrop-st-')), f = path.join(dir, 'phone-test.mov');
+  const run = codec => new Promise(res => { const p = spawn(ffmpegPath, ['-y', '-hide_banner', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '1.5', ...codec, '-c:a', 'aac', '-shortest', f], { windowsHide: true }); let e = ''; p.stderr.on('data', d => e += d); p.on('close', c => res(c === 0 ? true : e.slice(-300))); p.on('error', er => res(String(er))); });
+  let r = await run(['-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le']);
+  if (r !== true) r = await run(['-c:v', 'mpeg4']);
+  if (r !== true) throw new Error('could not make a test video: ' + r);
+  if (stJob) stJob.temp.push(dir);
+  return f;
+});
+ipcMain.handle('st-issue', (_e, title, body) => {
+  let b = String(body); if (b.length > 6000) b = b.slice(0, 5900) + '\n\n…(cut short to fit; the full report is copied to the clipboard; paste it in a comment)';
+  shell.openExternal('https://github.com/' + OWNER + '/' + NAME + '/issues/new?labels=report&title=' + encodeURIComponent(title + ' (v' + app.getVersion() + ')') + '&body=' + encodeURIComponent(b));
+  return true;
+});
+ipcMain.handle('st-run', async e => {
+  if (stJob) throw new Error('A self-check is already running');
+  const win = new BrowserWindow({ show: false, width: 1440, height: 920,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false,
+      partition: 'selftest-' + Date.now() } }); // in-memory storage: your real edits are never touched
+  const t0 = Date.now();
+  const result = await new Promise(res => {
+    const to = setTimeout(() => res({ results: [{ name: 'Self-check finished in time', ok: false, detail: 'stopped after 6 minutes' }] }), 6 * 60000);
+    stJob = { owner: e.sender, temp: [], finish: r => { clearTimeout(to); res(r); } };
+    win.webContents.on('render-process-gone', (_x, d) => res({ results: [{ name: 'Test window stayed open', ok: false, detail: 'it crashed: ' + d.reason }] }));
+    win.webContents.on('console-message', (...a) => { const m = a[0] && a[0].message !== undefined ? a[0] : { level: a[1], message: a[2] }; if (m.level === 3 || m.level === 'error') elog('self-check', m.message); });
+    win.loadFile(path.join(__dirname, 'app', 'index.html'), { search: 'selftest=1' });
+  });
+  for (const d of stJob.temp) fs.rmSync(d, { recursive: true, force: true });
+  stJob = null; try { win.destroy(); } catch (x) {}
+  const results = result.results || [];
+  // can the app reach GitHub for updates?
+  try { const r = await net.fetch('https://api.github.com/repos/' + OWNER + '/' + NAME + '/releases/latest', { headers: { 'User-Agent': 'BeatDrop' } });
+    results.push(r.ok ? { name: 'Can reach GitHub for updates', ok: true, detail: 'latest release ' + ((await r.json()).tag_name || '?') } : { name: 'Can reach GitHub for updates', ok: true, warn: 'GitHub answered ' + r.status });
+  } catch (x) { results.push({ name: 'Can reach GitHub for updates', ok: true, warn: 'offline or blocked: ' + String(x.message || x).slice(0, 120) }); }
+  const failed = results.filter(r => !r.ok).length;
+  let gpu = ''; try { gpu = Object.entries(app.getGPUFeatureStatus()).filter(([k]) => /webgl|gpu_compositing|video_decode/.test(k)).map(([k, v]) => k + '=' + v).join(', '); } catch (x) {}
+  const report = ['# Beat Drop self-check: ' + (failed ? failed + ' FAILED' : 'all passed'),
+    '', '- Version: ' + app.getVersion() + (app.isPackaged ? '' : ' (dev)'),
+    '- Windows: ' + os.release() + ' · ' + os.arch() + ' · ' + Math.round(os.totalmem() / 1073741824) + ' GB RAM · ' + (os.cpus()[0] || {}).model,
+    '- Electron ' + process.versions.electron + ' · Chrome ' + process.versions.chrome, '- GPU: ' + gpu, '- ffmpeg: ' + (ffmpegPath && fs.existsSync(ffmpegPath) ? 'present' : 'MISSING'),
+    '- Took: ' + Math.round((Date.now() - t0) / 1000) + ' s', '', '## Checks',
+    ...results.map(r => '- ' + (r.ok ? r.warn ? '⚠️ ' : '✅ ' : '❌ ') + r.name + ': ' + (r.ok ? r.warn || r.detail : r.detail + (r.stack ? '\n  - at: ' + r.stack : '')) + (r.ms != null ? ' (' + r.ms + ' ms)' : '')),
+    '', '## Recent errors (newest last)', '```', tail(errFile(), 25) || '(none)', '```',
+    '', '## Updater log (last lines)', '```', tail(logFile(), 8) || '(none)', '```'].join('\n');
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'self-check-report.md'), report); } catch (x) {}
+  if (failed) elog('self-check', failed + ' check(s) failed: ' + results.filter(r => !r.ok).map(r => r.name).join(', '));
+  return { results, failed, report };
+});

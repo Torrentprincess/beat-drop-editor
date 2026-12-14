@@ -23,7 +23,7 @@ Revert the bad commit (or ask Claude to). The revert is a new push, so it ships 
 
 ## Tests
 
-`npm test` drives the real app end to end: sound, photos, text, a Lottie sticker, a transition, cover and end card, an export (checked with ffmpeg: H.264 1080x1920, AAC, 30 fps, fast-start, no encoder tags) and a restart to make sure the edit reopens intact. GitHub runs it before every release, so a broken build never ships.
+`npm test` drives the real app end to end: sound, photos, text, a Lottie sticker, a transition, cover and end card, an export (checked with ffmpeg: H.264 1080x1920, AAC, 30 fps, fast-start, no encoder tags) and a restart to make sure the edit reopens intact. GitHub runs it before every release, so a broken build never ships. If it fails, GitHub files a **report** issue automatically. In the app, **🩺 Self-check** on the home screen tests every core feature on your PC and makes a report you can send in one click. See [TESTING.md](TESTING.md).
 
 ## Running from source
 
