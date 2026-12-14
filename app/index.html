@@ -309,7 +309,8 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
   <h3>Save as template</h3>
   <p class="hint">Keeps the sound, beat grid, clip timing, filters, text, effects and cover spot. Clip slots open empty so you can drop new photos in.</p>
   <input id="tname" type="text" aria-label="Template name">
-  <div class="row"><button id="tsave" class="go">Save template</button><button id="tcancel">Cancel</button></div>
+  <div class="row"><button id="tupd" class="go" hidden>Update template</button><button id="tsave" class="go">Save template</button><button id="tcancel">Cancel</button></div>
+  <p class="hint" id="tupdh" hidden></p>
 </div></div>
 <style>
 #homev{position:fixed;inset:0;z-index:25;background:var(--bg);overflow-y:auto}
@@ -324,6 +325,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .pcard b{overflow-wrap:anywhere}.pcard .row button{padding:6px 10px;min-height:36px;font-size:14px}
 .pthumb,.tthumb{aspect-ratio:9/16;border-radius:10px;cursor:pointer}
 .pthumb{background:#000 center/cover no-repeat}
+body.hsel .pcard{cursor:pointer;position:relative}body.hsel .pcard .row{pointer-events:none;opacity:.4}body.hsel .pcard::after{content:'';position:absolute;top:16px;right:16px;width:26px;height:26px;border-radius:50%;border:3px solid #fff;background:#0008}body.hsel .pcard.picked{outline:3px solid var(--pink)}body.hsel .pcard.picked::after{background:var(--pink);content:'✓';color:#2a0d1c;font-weight:700;text-align:center;line-height:20px}#hbar[hidden]{display:none!important}#hselrow{margin-top:10px}
 .tthumb{background:repeating-linear-gradient(45deg,#2a1d30 0 10px,#34243c 10px 20px);border:2px dashed #ffd66b88;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center}
 .tthumb span{font-weight:700;font-size:18px;color:var(--butter);overflow-wrap:anywhere}.tthumb small{color:var(--dim);font-size:14px}
 </style>
@@ -341,6 +343,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
       <div class="row"><button id="updchg">Change GitHub key</button><button id="updhide">Hide</button></div>
     </div>
     <p class="hint">Vertical beat-synced edits for Reels and TikTok. Everything saves on this computer as you work.</p>
+    <div class="row" id="hselrow"><button id="hsel">Select to delete…</button><span id="hbar" hidden><b id="hcount">0 selected</b> <button id="hdel" disabled>Delete selected</button> <button id="hcancel">Cancel</button></span></div>
     <h2>Your edits</h2><div id="plist" class="grid"><p class="hint">Loading…</p></div>
     <h2>Templates</h2><div id="tlist" class="grid"></div>
     <p class="hint" style="margin-top:28px">Edits, photos and sounds are kept in this app's local storage on this computer only. Clearing browser or app data removes them.</p>
@@ -1273,7 +1276,7 @@ function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',
   r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
 function idbTx(store,mode,fn){return new Promise((ok,no)=>{try{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}catch(e){no(e)}})}
 const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'readonly',o=>o.get(id)),dbAll=st=>idbTx(st,'readonly',o=>o.getAll()),dbKeys=st=>idbTx(st,'readonly',o=>o.getAllKeys()),dbDel=(st,id)=>idbTx(st,'readwrite',o=>o.delete(id));
-function serialize(){return{bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,soft:S.soft,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
+function serialize(){return{tplId:S.tplId||null,bpm:S.bpm,phase:S.phase,lmode:S.lmode,lcust:S.lcust,every:S.every,div:S.div,soft:S.soft,pulse:S.pulse,kb:S.kb,shake:S.shake,flash:S.flash,
   pool:S.pool.map(p=>({mediaId:p.mediaId,name:p.name,type:p.type,px:p.px,py:p.py,z:p.z,fit:p.fit,filter:p.filter})),
   audio:S.audio?{mediaId:S.audio.mediaId,name:S.audio.name,segs:S.segs.map(g=>({src:g.src,dur:g.dur}))}:null,
   clips:S.clips.map(c=>({g:c.g||null,lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:c.type,mediaId:c.mediaId||null,name:c.name,dur:c.dur,px:c.px,py:c.py,z:c.z,fit:c.fit,filter:c.filter})),
@@ -1288,7 +1291,7 @@ async function coverBlob(){const keep=await renderAt(coverTime()),b=await new Pr
 async function saveMedia(ids){for(const id of ids)if(id&&!savedMedia.has(id)&&MEDIA.has(id)){await dbPut('media',{id,...MEDIA.get(id)});savedMedia.add(id)}}
 let savingP=null,lastThumbAt=0,lastTsig='';
 async function doSave(force,quick){
-  if(!idb||!S.projId||S.exporting||S.loading)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
+  if(!idb||!S.projId||S.exporting||S.loading||S.tplEdit)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
   // capture WHICH edit this is together with its contents, so a switch mid-save can never mix two edits
   const pid=S.projId,pname=S.projName,pcreated=S.created||Date.now(),plen=tlLen(),data=serialize(),sig=JSON.stringify(data)+'|'+pname;if(!force&&sig===lastSig)return;
   const tsig=JSON.stringify([data.cover,data.clips.map(c=>[c.mediaId,c.dur,c.px,c.py,c.z,c.fit,c.filter]),data.texts]);
@@ -1301,20 +1304,20 @@ async function doSave(force,quick){
   }catch(e){$('#saved').textContent='Not saved'}}
 async function saveNow(force,quick){while(savingP)await savingP;savingP=doSave(force,quick);try{await savingP}finally{savingP=null}}
 setInterval(()=>saveNow(false),900);
-function quickSave(){try{if(!idb||!S.projId||S.exporting||S.loading||savingP)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
+function quickSave(){try{if(!idb||!S.projId||S.exporting||S.loading||savingP||S.tplEdit)return;if(!S.clips.length&&!S.audio&&!S.texts.length)return;
   const data=serialize(),sig=JSON.stringify(data)+'|'+S.projName;if(sig===lastSig)return;
   idb.transaction('projects','readwrite').objectStore('projects').put({id:S.projId,name:S.projName,created:S.created||Date.now(),updated:Date.now(),len:tlLen(),thumb:lastThumb,data});lastSig=sig}catch(e){}}
 addEventListener('pagehide',quickSave);addEventListener('beforeunload',quickSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')quickSave()});
 function syncUI(){for(const k of['pulse','kb','shake','soft','flash'])$('#'+k).checked=S[k];setEvery(S.every);setDiv(S.div||1);$('#lmode').value=S.lmode;$('#lcust').value=S.lcust;$('#pname').value=S.projName}
 function resetEditor(){pause();Object.assign(S,{pool:[],psel:null,clips:[],texts:[],audio:null,cover:null,endc:null,sel:null,tsel:null,t:0,segs:[],asel:null,div:1,lmode:'clips',lcust:30,every:2,pulse:true,kb:true,shake:false,soft:false,flash:false});
-  S.msel.clear();S.pmsel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);renderPool();$('#saved').textContent='';$('#mdone').classList.remove('on');
+  S.tplId=null;S.tplEdit=false;S.msel.clear();S.pmsel.clear();hist=[];lastThumb=null;lastSig='';setGrid(120,0);renderPool();$('#saved').textContent='';$('#mdone').classList.remove('on');
   $('#sname').textContent='No sound yet. Drop your saved Instagram audio or reel (mp3, m4a, wav or mp4) onto the purple lane.';$('#sname').classList.add('hint')}
 async function newProject(){while(savingP)await savingP;await saveNow(false);resetEditor();S.projId=newId();S.projName='Untitled edit';S.created=Date.now();syncUI();showHome(false);renderTL();draw()}
 async function openProject(p,asTemplate){
   while(savingP)await savingP;
   resetEditor();S.loading=true;dirty=true;draw();const d=p.data;
-  S.projId=asTemplate?newId():p.id;S.projName=asTemplate?p.name+' edit':p.name;S.created=asTemplate?Date.now():(p.created||p.updated);
+  S.projId=asTemplate?newId():p.id;S.tplId=asTemplate?p.id:(d.tplId||null);S.projName=asTemplate?p.name+' edit':p.name;S.created=asTemplate?Date.now():(p.created||p.updated);
   Object.assign(S,{soft:!!d.soft,div:d.div||1,lmode:d.lmode,lcust:d.lcust,every:d.every,pulse:d.pulse,kb:d.kb,shake:!!d.shake,flash:!!d.flash});syncUI();setGrid(d.bpm,d.phase);
   showHome(false);toast('Opening…');
   let doneN=0;const total=d.clips.length+(d.audio?1:0),tick2=()=>{doneN++;if(total>3)toast('Opening… '+doneN+' of '+total)};
@@ -1335,7 +1338,7 @@ async function openProject(p,asTemplate){
   S.loading=false;hist=[];lastSig=asTemplate?'':JSON.stringify(serialize())+'|'+S.projName;S.t=0;syncVideos(true);renderTL();draw();
   if(asTemplate)toast('Template loaded. Click an empty slot, or drop photos in and they fill the slots in order.')
 }
-function showHome(on){homeEl=$('#homev');$('#homev').hidden=!on;if(!on)dirty=true;if(on){pause();$('#homev').scrollTop=0;renderHome()}}
+function showHome(on){if(!on&&document.body.classList.contains('hsel'))hselEnd();homeEl=$('#homev');$('#homev').hidden=!on;if(!on)dirty=true;if(on){pause();$('#homev').scrollTop=0;renderHome()}}
 function armDel(b,fn){if(b.dataset.armed){fn();return}b.dataset.armed=1;b.textContent='Sure? Delete';b.classList.add('go');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete';b.classList.remove('go')}},3000)}
 const getDerived=id=>idb&&id?dbGet('derived',id).catch(()=>null):Promise.resolve(null);
 const putDerived=(id,patch)=>{if(!idb||!id)return;dbGet('derived',id).catch(()=>null).then(o=>dbPut('derived',{...(o||{}),...patch,id})).catch(()=>{})};
@@ -1349,24 +1352,40 @@ async function renderHome(){
   try{
     const ps=(await dbAll('projects')).sort((a,b)=>b.updated-a.updated),ts=(await dbAll('templates')).sort((a,b)=>b.updated-a.updated),ex=new Set(await dbKeys('exports'));
     pl.innerHTML=ps.length?ps.map(p=>`<div class="pcard" data-id="${esc(p.id)}"><div class="pthumb" data-a="open" style="${p.thumb?`background-image:url('${esc(p.thumb)}')`:''}"></div><b>${esc(p.name)}</b><span class="hint">${esc(when(p.updated))} · ${esc(fmt(p.len||0))}</span><div class="row"><button data-a="open">Open</button>${ex.has(p.id)?'<button data-a="watch">Watch</button>':''}<button data-a="del">Delete</button></div></div>`).join(''):'<p class="hint">Nothing yet. Start a new edit and it saves itself here as you work.</p>';
-    tlz.innerHTML=ts.length?ts.map(t=>`<div class="pcard" data-id="${esc(t.id)}"><div class="tthumb" data-a="use"><span>${esc(t.name)}</span><small>${t.slots} empty slot${t.slots===1?'':'s'}</small><small>${Math.round(t.data.bpm)} BPM · ${esc(fmt(t.len||0))}</small></div><div class="row"><button data-a="use" class="go">Use</button><button data-a="del">Delete</button></div></div>`).join(''):'<p class="hint">No templates yet. In the editor, hit "Save as template" to keep a sound and its timing for reuse.</p>';
+    tlz.innerHTML=ts.length?ts.map(t=>`<div class="pcard" data-id="${esc(t.id)}"><div class="tthumb" data-a="use"><span>${esc(t.name)}</span><small>${t.slots} empty slot${t.slots===1?'':'s'}</small><small>${Math.round(t.data.bpm)} BPM · ${esc(fmt(t.len||0))}</small></div><div class="row"><button data-a="use" class="go">Use</button><button data-a="edit" title="Open it, change the timing or sound, then Save as template → Update">Edit</button><button data-a="del">Delete</button></div></div>`).join(''):'<p class="hint">No templates yet. In the editor, hit "Save as template" to keep a sound and its timing for reuse.</p>';
   }catch(e){pl.innerHTML='<p class="hint">Couldn\'t read saved edits.</p>'}
 }
+const hPicked=()=>[...document.querySelectorAll('#homev .pcard.picked')];
+function hselEnd(){document.body.classList.remove('hsel');hPicked().forEach(c=>c.classList.remove('picked'));$('#hbar').hidden=true;$('#hsel').hidden=false;delete $('#hdel').dataset.armed}
+function hselCount(){const n=hPicked().length;$('#hcount').textContent=n+' selected';$('#hdel').disabled=!n;$('#hdel').textContent='Delete selected';delete $('#hdel').dataset.armed;$('#hdel').classList.remove('go')}
+$('#hsel').onclick=()=>{document.body.classList.add('hsel');$('#hbar').hidden=false;$('#hsel').hidden=true;hselCount()};
+$('#hcancel').onclick=hselEnd;
+document.addEventListener('click',e=>{if(!document.body.classList.contains('hsel'))return;const card=e.target.closest('#plist .pcard,#tlist .pcard');if(!card)return;e.stopPropagation();e.preventDefault();card.classList.toggle('picked');hselCount()},true);
+$('#hdel').onclick=async()=>{const P=hPicked();if(!P.length)return;const b=$('#hdel');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Sure? Delete '+P.length;b.classList.add('go');return}
+  for(const c of P){const id=c.dataset.id;if(c.closest('#plist')){if(id===S.projId){S.projId=null;lastSig=''}await dbDel('projects',id);await dbDel('exports',id).catch(()=>{})}else await dbDel('templates',id)}
+  hselEnd();await gcMedia();renderHome();toast('Deleted '+P.length+' item'+(P.length>1?'s':''))};
 $('#plist').onclick=async e=>{const b=e.target.closest('[data-a]'),card=e.target.closest('.pcard');if(!b||!card)return;const id=card.dataset.id,a=b.dataset.a;
   if(a==='open'){const p=await dbGet('projects',id);if(p)openProject(p,false)}
   else if(a==='watch'){const x=await dbGet('exports',id),p=await dbGet('projects',id);if(x){outExt=x.ext;showDone(x.blob,true,p&&p.name)}}
   else if(a==='del')armDel(b,async()=>{if(id===S.projId){S.projId=null;lastSig=''}await dbDel('projects',id);await dbDel('exports',id).catch(()=>{});await gcMedia();renderHome()})};
 $('#tlist').onclick=async e=>{const b=e.target.closest('[data-a]'),card=e.target.closest('.pcard');if(!b||!card)return;const id=card.dataset.id,a=b.dataset.a;
   if(a==='use'){const t=await dbGet('templates',id);if(t)openProject(t,true)}
+  else if(a==='edit'){const t=await dbGet('templates',id);if(t){await openProject(t,true);S.tplEdit=true;S.projName=t.name+' (editing template)';syncUI();toast('Editing the template “'+t.name+'”. Change the timing, sound or effects, then press Save as template → Update. (This isn\'t saved as an edit.)')}}
   else if(a==='del')armDel(b,async()=>{await dbDel('templates',id);await gcMedia();renderHome()})};
 $('#newp').onclick=newProject;
 $('#homeb').onclick=async()=>{await saveNow(true);showHome(true)};
 $('#pname').oninput=e=>{S.projName=e.target.value.trim()||'Untitled edit'};
-$('#tmpl').onclick=()=>{if(!idb)return toast("Saving isn't available here");$('#tname').value=S.projName+' template';$('#mtpl').classList.add('on');setTimeout(()=>$('#tname').select(),30)};
+$('#tmpl').onclick=async()=>{if(!idb)return toast("Saving isn't available here");const t=S.tplId?await dbGet('templates',S.tplId).catch(()=>null):null;
+  $('#tupd').hidden=$('#tupdh').hidden=!t;$('#tsave').textContent=t?'Save as a new template':'Save template';$('#tsave').classList.toggle('go',!t);
+  if(t){$('#tupd').textContent='Update “'+t.name+'”';$('#tupdh').textContent='This edit came from the template “'+t.name+'”. Update replaces that template with this timing, sound and settings (its slots stay empty). Saving as new keeps the old one.'}
+  $('#tname').value=t?t.name:S.projName+' template';$('#mtpl').classList.add('on');setTimeout(()=>$('#tname').select(),30)};
+function tplData(){const d=serialize();d.clips=d.clips.map(c=>({g:c.g||null,lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));d.pool=[];d.tplId=null;return d}
+$('#tupd').onclick=async()=>{const t=S.tplId&&await dbGet('templates',S.tplId).catch(()=>null);if(!t)return toast('That template was deleted. Save as a new one instead.');const d=tplData();
+  try{await saveMedia([d.audio&&d.audio.mediaId]);await dbPut('templates',{...t,name:$('#tname').value.trim()||t.name,updated:Date.now(),slots:d.clips.length,len:tlLen(),data:d});await gcMedia();$('#mtpl').classList.remove('on');toast('Template updated.')}
+  catch(e){toast("Couldn't update the template")}};
 $('#tcancel').onclick=()=>$('#mtpl').classList.remove('on');
-$('#tsave').onclick=async()=>{const name=$('#tname').value.trim()||'Template',d=serialize();
-  d.clips=d.clips.map(c=>({g:c.g||null,lk:!!c.lk,mo:c.mo||null,gz:c.gz||null,tr:c.tr||null,type:'empty',mediaId:null,name:'Empty slot',dur:c.dur,px:0,py:0,z:1,fit:c.fit,filter:c.filter}));
-  try{await saveMedia([d.audio&&d.audio.mediaId]);await dbPut('templates',{id:newId(),name,updated:Date.now(),slots:d.clips.length,len:tlLen(),data:d});$('#mtpl').classList.remove('on');toast('Template saved. Find it on the home screen.')}
+$('#tsave').onclick=async()=>{const name=$('#tname').value.trim()||'Template',d=tplData(),tid=newId();
+  try{await saveMedia([d.audio&&d.audio.mediaId]);S.tplId=tid;await dbPut('templates',{id:tid,name,updated:Date.now(),slots:d.clips.length,len:tlLen(),data:d});$('#mtpl').classList.remove('on');toast('Template saved. Find it on the home screen.')}
   catch(e){toast("Couldn't save the template")}};
 $('#tname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#tsave').click()});
 (async()=>{try{const d=await window.claude?.use?.('desktop'),st=await d?.install?.state?.(),b=$('#inst');
