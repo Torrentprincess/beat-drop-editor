@@ -273,6 +273,7 @@ ipcMain.handle('st-make-mov', async () => {
   if (stJob) stJob.temp.push(dir);
   return f;
 });
+ipcMain.handle('st-font', () => fs.readFileSync(path.join(__dirname, 'app', 'fonts', 'Unique-Bold.ttf')));
 ipcMain.handle('st-issue', (_e, title, body) => {
   let b = String(body); if (b.length > 6000) b = b.slice(0, 5900) + '\n\n…(cut short to fit; the full report is copied to the clipboard; paste it in a comment)';
   shell.openExternal('https://github.com/' + OWNER + '/' + NAME + '/issues/new?labels=report&title=' + encodeURIComponent(title + ' (v' + app.getVersion() + ')') + '&body=' + encodeURIComponent(b));

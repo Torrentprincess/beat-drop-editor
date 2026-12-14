@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('bd', {
   stDone: r => ipcRenderer.send('st-done', r),
   stProbe: buf => ipcRenderer.invoke('st-probe', buf),
   stMakeMov: () => ipcRenderer.invoke('st-make-mov'),
+  stFont: () => ipcRenderer.invoke('st-font'),
   stIssue: (title, body) => ipcRenderer.invoke('st-issue', title, body),
   upd: {
     state: () => ipcRenderer.invoke('upd-state'),

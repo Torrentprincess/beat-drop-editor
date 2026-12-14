@@ -117,7 +117,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
     <section id="txtbox" class="hl" hidden>
       <h2 id="txth">Selected text</h2>
       <textarea id="ttext" class="tonly" aria-label="Text"></textarea>
-      <div class="kv tonly"><label for="tfont">Font</label><select id="tfont"><option value="titan">Titan One (closest to that CapCut look)</option><option value="lilita">Lilita One</option><option value="luckiest">Luckiest Guy</option><option value="bangers">Bangers</option><option value="bebas">Bebas Neue</option><option value="montserrat">Montserrat Black</option><option value="inter">Inter</option><option value="interbold">Inter Bold</option><option value="interblack">Inter Black</option><option value="dejavu">DejaVu Sans</option><option value="dejavubold">DejaVu Sans Bold</option><option value="poppins">Poppins Black</option><option value="archivo">Archivo Black</option><option value="baloo">Baloo 2</option><option value="righteous">Righteous</option><option value="marker">Permanent Marker</option><option value="sniglet">Sniglet (rounder)</option><option value="puff">DynaPuff (bubbly)</option><option value="fredoka">Fredoka (softer)</option><option value="borsok">Borsok</option><option value="u700">Unique Bold</option><option value="u600">Unique SemiBold</option><option value="u500">Unique Medium</option><option value="u400">Unique Regular</option><option value="u300">Unique Light</option><option value="u200">Unique ExtraLight</option><option value="u100">Unique Thin</option><option value="sans">Clean bold</option><option value="anton">Tall impact</option><option value="script">Script</option><option value="hand">Handwritten</option><option value="serif">Serif</option><option value="__up">Upload a font file…</option></select></div>
+      <div class="kv tonly"><label for="tfont">Font</label><select id="tfont"><option value="titan">Titan One (closest to that CapCut look)</option><option value="lilita">Lilita One</option><option value="luckiest">Luckiest Guy</option><option value="bangers">Bangers</option><option value="bebas">Bebas Neue</option><option value="montserrat">Montserrat Black</option><option value="inter">Inter</option><option value="interbold">Inter Bold</option><option value="interblack">Inter Black</option><option value="dejavu">DejaVu Sans</option><option value="dejavubold">DejaVu Sans Bold</option><option value="poppins">Poppins Black</option><option value="archivo">Archivo Black</option><option value="baloo">Baloo 2</option><option value="righteous">Righteous</option><option value="marker">Permanent Marker</option><option value="sniglet">Sniglet (rounder)</option><option value="puff">DynaPuff (bubbly)</option><option value="fredoka">Fredoka (softer)</option><option value="borsok">Borsok</option><option value="u700">Unique Bold</option><option value="u600">Unique SemiBold</option><option value="u500">Unique Medium</option><option value="u400">Unique Regular</option><option value="u300">Unique Light</option><option value="u200">Unique ExtraLight</option><option value="u100">Unique Thin</option><option value="sans">Clean bold</option><option value="anton">Tall impact</option><option value="script">Script</option><option value="hand">Handwritten</option><option value="serif">Serif</option><option value="__up">+ Add your own font…</option></select></div>
       <div class="kv tonly"><label for="tstyle">Style</label><select id="tstyle"><option value="capcut">Outline + 3D shadow</option><option value="outline">Outline</option><option value="drop">3D shadow only</option><option value="glow">Glow</option><option value="neon">Neon</option><option value="box">Box behind</option><option value="shadow">Soft shadow</option><option value="plain">Plain</option></select></div>
       <div class="kv"><label for="tsize">Size</label><input id="tsize" type="range" min="40" max="300" value="130"></div>
       <div class="kv tonly"><label for="tcolor">Colour</label><div class="row"><input id="tcolor" type="color" value="#ffffff"><button class="sw" data-c="#ffffff" style="background:#fff;width:30px;min-height:30px;padding:0" aria-label="White"></button><button class="sw" data-c="#ff6fae" style="background:#ff6fae;width:30px;min-height:30px;padding:0" aria-label="Pink"></button><button class="sw" data-c="#ffd66b" style="background:#ffd66b;width:30px;min-height:30px;padding:0" aria-label="Yellow"></button><button class="sw" data-c="#111111" style="background:#111;width:30px;min-height:30px;padding:0" aria-label="Black"></button></div></div>
@@ -305,6 +305,16 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
   </div>
   <div class="row"><button id="strun" class="go">Run self-check</button><button id="stclose">Close</button></div>
 </div></div>
+<style>#mset .card{width:min(560px,100%);max-height:90vh;overflow:auto}#fdrop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--dim)}#fdrop.on{border-color:var(--pink);background:#ff6fae1a}
+#flist{display:flex;flex-direction:column;gap:8px}.frow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px}.frow .fprev{font-size:26px;line-height:1.2;overflow-wrap:anywhere}.frow small{grid-column:1}.frow button{grid-row:1/3;grid-column:2}</style>
+<div class="modal" id="mset"><div class="card">
+  <h3>Settings</h3>
+  <h4 style="margin:4px 0 0">Your fonts</h4>
+  <div id="fdrop">Drop font files here (.ttf, .otf, .woff, .woff2)<br><button id="fadd" style="margin-top:10px">Choose font files…</button></div>
+  <div id="flist"></div>
+  <p class="hint">Fonts you add are saved with Beat Drop and appear under "Your fonts" in the text Font menu of every edit. You can also drop a font file anywhere in the editor.</p>
+  <div class="row"><button id="setclose" class="go">Done</button></div>
+</div></div>
 <div class="modal" id="mtpl"><div class="card">
   <h3>Save as template</h3>
   <p class="hint">Keeps the sound, beat grid, clip timing, filters, text, effects and cover spot. Clip slots open empty so you can drop new photos in.</p>
@@ -331,7 +341,7 @@ body.hsel .pcard{cursor:pointer;position:relative}body.hsel .pcard .row{pointer-
 </style>
 <div id="homev">
   <div class="hwrap">
-    <div class="hhead"><h1>Beat <b>drop</b></h1><span id="ver" class="hint" hidden></span><span class="sp"></span><button id="inst" hidden></button><button id="upd" hidden>Check for updates</button><button id="stbtn" hidden title="Test every core feature and make a report">🩺 Self-check</button><button id="newp" class="go">+ New edit</button></div>
+    <div class="hhead"><h1>Beat <b>drop</b></h1><span id="ver" class="hint" hidden></span><span class="sp"></span><button id="inst" hidden></button><button id="upd" hidden>Check for updates</button><button id="setb">⚙ Settings</button><button id="stbtn" hidden title="Test every core feature and make a report">🩺 Self-check</button><button id="newp" class="go">+ New edit</button></div>
     <div id="updbox" hidden>
       <p id="updmsg"></p>
       <div id="updprog" hidden><div></div></div>
@@ -352,7 +362,7 @@ body.hsel .pcard{cursor:pointer;position:relative}body.hsel .pcard .row{pointer-
 <div id="toast"></div>
 <input type="file" id="fm" accept="image/*,video/*" multiple hidden>
 <input type="file" id="fp" accept="image/*,video/*" multiple hidden>
-<input type="file" id="ff" accept=".ttf,.otf,.woff,.woff2" hidden>
+<input type="file" id="ff" accept=".ttf,.otf,.woff,.woff2" multiple hidden><input type="file" id="ff2" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
 <input type="file" id="fl" accept=".json,application/json" hidden>
 <input type="file" id="fs" accept="audio/*,video/*" hidden>
 
@@ -997,7 +1007,7 @@ addEventListener('dragenter',e=>{e.preventDefault();dc++;$('#drop').classList.ad
 addEventListener('dragleave',e=>{dc--;if(dc<=0){dc=0;$('#drop').classList.remove('on')}});
 addEventListener('dragover',e=>{e.preventDefault();const r=alane.getBoundingClientRect(),on=e.clientY>=r.top&&e.clientY<=r.bottom;alane.classList.toggle('dropok',on);{const pb=$('#pool').getBoundingClientRect(),op=e.clientX>=pb.left&&e.clientX<=pb.right&&e.clientY>=pb.top&&e.clientY<=pb.bottom;$('#pool').classList.toggle('dropok',op);$('#drop').textContent=op?'Drop into the Mix box':on?'Drop to use as the sound':'Drop photos, videos or a sound'}});
 addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').classList.remove('on');alane.classList.remove('dropok');$('#pool').classList.remove('dropok');
-  const files=[...e.dataTransfer.files];
+  let files=[...e.dataTransfer.files];const fnt=files.filter(isFontFile);if(fnt.length){addFonts(fnt);files=files.filter(f=>!isFontFile(f));if(!files.length)return}
   if(!files.length){const u=e.dataTransfer.getData('text/uri-list')||e.dataTransfer.getData('text/plain');if(/instagram\.com|tiktok\.com/i.test(u))toast("Links can't be pulled in here. Save the reel (or screen-record it) and drop the file instead.");return}
   const r=alane.getBoundingClientRect();
   if(e.clientY>=r.top&&e.clientY<=r.bottom){loadAudio(files[0]);return}
@@ -1232,9 +1242,30 @@ $('#call').onclick=()=>{const c=selC();if(c){snap();S.clips.forEach(x=>x.filter=
 $('#ttext').addEventListener('focus',()=>snap());
 $('#ttext').oninput=e=>{const x=selX();if(x){x.text=e.target.value;renderTL();draw()}};
 $('#tfont').addEventListener('change',e=>{if(e.target.value==='__up'){const x=selX();e.target.value=x?x.font:'titan';$('#ff').click()}},true);
-$('#ff').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const name='Custom'+nid++,ff=new FontFace(name,await f.arrayBuffer());await ff.load();document.fonts.add(ff);
-  const key='c_'+name;FONTS[key]=['400','"'+name+'",sans-serif'];const o=document.createElement('option');o.value=key;o.textContent=f.name.replace(/\.[^.]+$/,'');$('#tfont').insertBefore(o,$('#tfont option[value="__up"]'));
-  const x=selX();if(x){snap();x.font=key}$('#tfont').value=key;draw();toast('Font added: '+o.textContent)}catch(err){toast("Couldn't read that font file. Try a .ttf or .otf.")}};
+$('#ff').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;const keys=await addFonts(fs);const x=selX();if(x&&keys.length){snap();x.font=keys[0];$('#tfont').value=keys[0];draw()}};
+/* ---------- your fonts: a saved library (Settings), shown under "Your fonts" in every edit ---------- */
+const UF=new Map(),isFontFile=f=>/\.(ttf|otf|woff2?)$/i.test(f.name||'');
+async function regFont(rec){const fam='BDF-'+rec.id,ff=new FontFace(fam,await rec.blob.arrayBuffer());await ff.load();document.fonts.add(ff);const key='cf_'+rec.id;FONTS[key]=['400','"'+fam+'",sans-serif'];
+  let g=$('#tfontu');if(!g){g=document.createElement('optgroup');g.id='tfontu';g.label='Your fonts';$('#tfont').insertBefore(g,$('#tfont option[value="__up"]'))}
+  const o=document.createElement('option');o.value=key;o.textContent=rec.name;g.appendChild(o);UF.set(rec.id,{rec,key,ff,fam,o});return key}
+async function addFonts(files){const keys=[],bad=[],dup=[];
+  for(const f of files){if(!isFontFile(f)){bad.push(f.name);continue}const name=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ');
+    if([...UF.values()].some(u=>u.rec.name===name)){dup.push(name);continue}
+    const rec={id:newId(),name,file:f.name,blob:new Blob([await f.arrayBuffer()],{type:f.type||'font/'+f.name.split('.').pop()}),added:Date.now()};
+    try{keys.push(await regFont(rec));if(idb)await dbPut('fonts',rec)}catch(e){bad.push(f.name)}}
+  renderFonts();dirty=true;draw();
+  toast((keys.length?'Added '+keys.length+' font'+(keys.length>1?'s':'')+'. Find '+(keys.length>1?'them':'it')+' under "Your fonts" in the text Font menu.':'No fonts added.')+(dup.length?' Already had: '+dup.join(', ')+'.':'')+(bad.length?" Couldn't read: "+bad.join(', ')+' (use .ttf, .otf, .woff or .woff2).':''));
+  return keys}
+async function removeFont(id){const u=UF.get(id);if(!u)return;try{document.fonts.delete(u.ff)}catch(e){}u.o.remove();delete FONTS[u.key];UF.delete(id);if(idb)await dbDel('fonts',id).catch(()=>{});
+  const g=$('#tfontu');if(g&&!g.children.length)g.remove();renderFonts();dirty=true;draw()}
+async function loadFonts(){if(!idb)return;try{for(const rec of(await dbAll('fonts')).sort((a,b)=>a.added-b.added)){try{await regFont(rec)}catch(e){}}}catch(e){}renderFonts();dirty=true}
+function renderFonts(){const L=$('#flist');if(!L)return;const us=[...UF.values()];
+  L.innerHTML=us.length?us.map(u=>'<div class="frow" data-id="'+esc(u.rec.id)+'"><span class="fprev" style="font-family:\''+u.fam+'\'">'+esc(u.rec.name)+' Aa 123</span><small class="hint">'+esc(u.rec.file||'')+'</small><button data-a="del">Delete</button></div>').join(''):'<p class="hint">No fonts of your own yet.</p>'}
+$('#setb').onclick=()=>{renderFonts();$('#mset').classList.add('on')};$('#setclose').onclick=()=>$('#mset').classList.remove('on');
+$('#fadd').onclick=()=>$('#ff2').click();$('#ff2').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFonts(fs)};
+{const z=$('#fdrop');z.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));
+  z.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();z.classList.remove('on');dc=0;$('#drop').classList.remove('on');addFonts([...e.dataTransfer.files])})}
+$('#flist').onclick=e=>{const b=e.target.closest('[data-a=del]');if(!b)return;const id=b.closest('.frow').dataset.id;armDel(b,()=>removeFont(id))};
 for(const[id,k,num]of[['tfont','font'],['tstyle','style'],['tanim','anim'],['tsize','size',1],['tcolor','color']]){
   const el=$('#'+id);el.addEventListener('pointerdown',()=>snap());el.addEventListener('focus',()=>snap());
   el.addEventListener('input',e=>{if(e.target.value==='__up')return;const x=selX();if(x){x[k]=num?+e.target.value:e.target.value;draw()}})}
@@ -1271,8 +1302,8 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
   else if(e.key==='Escape'){$('#mdone').classList.remove('on')}});
 
 /* ---------- projects, templates, home ---------- */
-function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',2);
-  r.onupgradeneeded=()=>{const d=r.result;for(const n of['projects','templates','media','exports','derived'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('beatcut',3);
+  r.onupgradeneeded=()=>{const d=r.result;for(const n of['projects','templates','media','exports','derived','fonts'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};
   r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
 function idbTx(store,mode,fn){return new Promise((ok,no)=>{try{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)}catch(e){no(e)}})}
 const dbPut=(st,v)=>idbTx(st,'readwrite',o=>o.put(v)),dbGet=(st,id)=>idbTx(st,'readonly',o=>o.get(id)),dbAll=st=>idbTx(st,'readonly',o=>o.getAll()),dbKeys=st=>idbTx(st,'readonly',o=>o.getAllKeys()),dbDel=(st,id)=>idbTx(st,'readwrite',o=>o.delete(id));
@@ -1443,6 +1474,10 @@ async function selfTest(){
   await step('Fonts',async()=>{const fams=['Titan One','Lilita One','Luckiest Guy','Bebas Neue','Montserrat','Poppins','Pacifico','Bangers','Inter','DejaVu Sans'],bad=[];
     for(const f of fams){try{await document.fonts.load('60px "'+f+'"')}catch(e){}if(![...document.fonts].some(x=>x.family.replace(/["']/g,'')===f&&x.status==='loaded'))bad.push(f)}
     need(!bad.length,'these fonts did not load: '+bad.join(', '));return fams.length+' fonts loaded'});
+  await step('Your fonts (Settings)',async()=>{need(window.bd&&window.bd.stFont,'not available outside the desktop app');const f=new File([await window.bd.stFont()],'Selfcheck Font.ttf',{type:'font/ttf'});
+    const keys=await addFonts([f]);need(keys.length===1,'the font file was not added');need(FONTS[keys[0]]&&$('#tfont option[value="'+keys[0]+'"]'),'the font is missing from the Font menu');
+    need([...document.fonts].some(x=>x.family.replace(/["']/g,'')===FONTS[keys[0]][1].match(/"([^"]+)"/)[1]&&x.status==='loaded'),'the font did not load');
+    const id=keys[0].slice(3);need(await dbGet('fonts',id),'the font was not saved');await removeFont(id);need(!await dbGet('fonts',id)&&!$('#tfont option[value="'+keys[0]+'"]'),'removing the font did not work');return 'add, load, save and remove OK'});
   await step('New edit',async()=>{await newProject();need(S.projId,'could not start a new edit');return 'OK'});
   await step('Sound and beat detection',async()=>{await loadAudio(new File([beatWav(120,12)],'selfcheck-beat.wav',{type:'audio/wav'}),{quiet:true});need(S.audio,"couldn't read the test sound");
     const r=S.bpm/120;need([.5,1,2].some(k=>Math.abs(r-k)<.03*k),'heard '+S.bpm.toFixed(1)+' BPM in a 120 BPM test beat');return S.bpm.toFixed(1)+' BPM'});
@@ -1498,7 +1533,7 @@ if(window.bd&&window.bd.stRun){$('#stbtn').hidden=false;
   $('#stsend').onclick=async()=>{await window.bd.upd.copy(full());await window.bd.stIssue(stFailed?'Self-check: '+stFailed+' failed':($('#stnote').value.trim()?'Problem report':'Self-check report'),full());toast('Opened the report on GitHub. Press "Create" there and tell Claude to check the reports. (It is also copied.)')};
   $('#stsave').onclick=()=>window.bd.saveBuffer('beat-drop-report.md',new TextEncoder().encode(full()))}
 
-openDB().then(async d=>{idb=d;if(ST){let r;try{r=await selfTest()}catch(e){r={results:[{name:'Self-check runner',ok:false,detail:String(e&&e.stack||e).slice(0,700)}],ms:0}}window.bd.stDone(r);return}renderHome()});
+openDB().then(async d=>{idb=d;await loadFonts();if(ST){let r;try{r=await selfTest()}catch(e){r={results:[{name:'Self-check runner',ok:false,detail:String(e&&e.stack||e).slice(0,700)}],ms:0}}window.bd.stDone(r);return}renderHome()});
 }
 </script>
 </body>

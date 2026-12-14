@@ -309,6 +309,14 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('#hdel'); await w.click('#hdel'); await w.waitForTimeout(800);
   ok((await idbAll('projects')).length === nP2 - 1 && (await idbAll('templates')).length === nT - 1, 'Delete selected removed exactly those 2');
   ok(await w.evaluate(() => !document.body.classList.contains('hsel')), 'select mode ended');
+  step = 'settings: your fonts';
+  await w.click('#setb'); await w.setInputFiles('#ff2', path.join(APP, 'app', 'fonts', 'Unique-Bold.ttf')); await w.waitForTimeout(800);
+  ok(await w.evaluate(() => document.querySelectorAll('#flist .frow').length === 1 && !!document.querySelector('#tfontu option')), 'font added in Settings shows in the list and the Font menu');
+  await w.click('#setclose'); await w.reload(); await w.waitForTimeout(2000);
+  ok(await w.evaluate(() => { const o = document.querySelector('#tfontu option'); return !!o && o.textContent === 'Unique-Bold' && [...document.fonts].some(f => f.family.startsWith('BDF-') && f.status === 'loaded'); }), 'the font is still there after restarting');
+  await w.click('#setb'); await w.click('#flist .frow [data-a=del]'); await w.click('#flist .frow [data-a=del]'); await w.waitForTimeout(500);
+  ok(await w.evaluate(() => !document.querySelector('#tfontu option') && document.querySelectorAll('#flist .frow').length === 0), 'deleting the font removes it');
+  await w.click('#setclose');
   step = 'in-app self-check';
   await w.waitForTimeout(300);
   await w.click('#stbtn'); await w.click('#strun');
