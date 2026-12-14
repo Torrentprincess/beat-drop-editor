@@ -54,7 +54,7 @@ jobs:
           {
             echo "The release test failed, so **no update was published** (the last good version stays live)."
             echo
-            echo "- Commit: ${{ github.sha }} — $(printf %s "$COMMIT_MSG" | head -n1)"
+            echo "- Commit: ${{ github.sha }} — $( [ -n "$COMMIT_MSG" ] && printf %s "$COMMIT_MSG" | head -n1 || git log -1 --format=%s )"
             echo "- Run (screenshot under Artifacts): $RUN"
             echo
             echo '## Where it broke'
