@@ -17,7 +17,7 @@ async function launch() {
   const args = [APP, '--user-data-dir=' + userData];
   if (process.platform === 'linux') args.unshift('--no-sandbox');
   const app = await _electron.launch({ executablePath: electronPath, args });
-  const w = await app.firstWindow();
+  const w = await app.firstWindow(); global.__w = w;
   w.on('pageerror', e => errors.push('pageerror: ' + e.message));
   w.on('console', m => { if (m.type() === 'error' && !/net::ERR|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); if (/transition failed/.test(m.text())) errors.push(m.text()); });
   await w.waitForTimeout(1500);
@@ -130,11 +130,27 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   await w.click('.clip >> nth=' + order[2], { position: { x: 20, y: 20 } });
   await w.click('.clip >> nth=' + order[4], { position: { x: 20, y: 20 }, modifiers: ['Shift'] });
   await w.click('.clip >> nth=' + order[0], { position: { x: 20, y: 20 }, modifiers: ['Control'] }); // also select the cover: it must be left alone
-  await w.click('#every button[data-v="2"]'); await w.click('#syncsel'); await w.waitForTimeout(300);
-  const after = await durs(), period = 60 / parseFloat(await w.inputValue('#bpm'));
-  const onBeat = d => Math.abs(d / period - Math.round(d / period)) < 0.06 && d >= period * 0.9;
-  ok([2, 3, 4].every(i => onBeat(after[i])), 'selected clips now land on the beat (' + [2, 3, 4].map(i => (after[i] / period).toFixed(2)).join(', ') + ' beats)');
-  ok([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - before[i]) < 0.02), 'cover, end card and unselected clips kept their lengths' + ([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - before[i]) < 0.02) ? '' : ' ' + JSON.stringify({ before, after })));
+  const lefts = () => w.evaluate(() => [...document.querySelectorAll('.clip')].map(e => parseFloat(e.style.left)).sort((a, b) => a - b));
+  // knock two selected clips off the beat by hand (Alt = free drag), keeping the group's total span the same
+  const nudge = async (pos, dx) => { const els = await w.evaluate(() => [...document.querySelectorAll('.clip')].map((e, i) => [parseFloat(e.style.left), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+    const h = await w.locator('.clip >> nth=' + els[pos]).locator('i').boundingBox(); await w.keyboard.down('Alt'); await w.mouse.move(h.x + h.width / 2, h.y + 20); await w.mouse.down();
+    for (let i = 1; i <= 5; i++) await w.mouse.move(h.x + h.width / 2 + dx * i / 5, h.y + 20); await w.mouse.up(); await w.keyboard.up('Alt'); };
+  await nudge(3, -10); await nudge(4, 10);
+  const offBefore = await durs();
+  ok(Math.abs(offBefore[3] - before[3]) > 0.08, 'test setup: a selected clip is now off the beat');
+  const order2 = await w.evaluate(() => [...document.querySelectorAll('.clip')].map((e, i) => [parseFloat(e.style.left), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]));
+  await w.click('.clip >> nth=' + order2[2], { position: { x: 5, y: 20 } });
+  await w.click('.clip >> nth=' + order2[4], { position: { x: 5, y: 20 }, modifiers: ['Shift'] });
+  await w.click('.clip >> nth=' + order2[0], { position: { x: 5, y: 20 }, modifiers: ['Control'] });
+  const leftsBefore = await lefts();
+  console.log('    (selected', await w.evaluate(() => document.querySelectorAll('.clip.msel').length), ')');
+  await w.click('#every button[data-v="1"]', { timeout: 5000 }).catch(e => console.log('    every click failed', e.message.split('\n').slice(0, 4).join(' '))); await w.click('#sync'); await w.waitForTimeout(300); // the MAIN button, with clips selected
+  const after = await durs(), leftsAfter = await lefts(), period = 60 / parseFloat(await w.inputValue('#bpm'));
+  const onGrid = d => Math.abs(d / (period / 2) - Math.round(d / (period / 2))) < 0.08 && d >= period * 0.45;
+  ok([2, 3].every(i => onGrid(after[i])) && Math.abs(after[3] - offBefore[3]) > 0.05, 'selected clips re-cut on the beat (' + [2, 3, 4].map(i => (after[i] / period).toFixed(2)).join(', ') + ' beats)');
+  ok(Math.abs((after[2] + after[3] + after[4]) - (offBefore[2] + offBefore[3] + offBefore[4])) < 0.02, 'selection kept its exact span');
+  ok([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(leftsAfter[i] - leftsBefore[i]) < 1), 'nothing outside the selection moved');
+  ok([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - offBefore[i]) < 0.02), 'cover, end card and unselected clips kept their lengths' + ([0, 1, 5, 6, 7, nClips - 1].every(i => Math.abs(after[i] - before[i]) < 0.02) ? '' : ' ' + JSON.stringify({ offBefore, after })));
   step = 'iphone mov';
   await w.click('#homeb'); await w.waitForTimeout(800); await w.click('#newp');
   await w.setInputFiles('#fm', FX('iphone-hdr.mov'));
@@ -150,4 +166,4 @@ const until = async (w, fn, ms = 60000) => { const t0 = Date.now(); while (Date.
   console.log('PASS');
   if (!process.env.KEEP) fs.rmSync(userData, { recursive: true, force: true }); else console.log('kept ' + userData);
   process.exit(0);
-})().catch(e => { console.error('FAIL at step "' + step + '": ' + e.message); if (errors.length) console.error(errors.join('\n')); process.exit(1); });
+})().catch(async e => { try { if (global.__w) await global.__w.screenshot({ path: path.join(os.tmpdir(), 'beatdrop-test-fail.png') }); } catch (x) {} console.error('FAIL at step "' + step + '": ' + e.message); if (errors.length) console.error(errors.join('\n')); process.exit(1); });
